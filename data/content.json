@@ -57,12 +57,17 @@
         "subtitle": "Real estate"
       },
       {
-        "image": "work/ca1.webp",
+        "image": "uploads/BN-4.jpg",
+        "title": "Fresh Up",
+        "subtitle": "Can design"
+      },
+      {
+        "image": "uploads/post-1-1.jpg",
         "title": "Cafina Coffee",
         "subtitle": "Product poster"
       },
       {
-        "image": "work/tv1.webp",
+        "image": "uploads/Heritage-Olive-Kitchen-Design-Board.png",
         "title": "Tech Vault",
         "subtitle": "Social campaign"
       },
@@ -75,11 +80,6 @@
         "image": "work/hp1.webp",
         "title": "Heritage Architects",
         "subtitle": "Interior post"
-      },
-      {
-        "image": "work/fu4.webp",
-        "title": "Fresh Up",
-        "subtitle": "Can design"
       }
     ],
     "tags": [
@@ -500,6 +500,30 @@
         "label": "Contact",
         "url": "#contact"
       }
+    ]
+  },
+  "assistant": {
+    "enabled": true,
+    "label": "Message Tanjid",
+    "greeting": "Hi there! Planning a project? I can help you scope it in about two minutes.",
+    "opener": "Hi there 👋 What are you dreaming up?",
+    "avatar": "mascot-face.webp",
+    "head": "mascot-face.webp",
+    "mascot": "mascot.webp",
+    "services": [
+      "Video editing",
+      "Reels & Shorts",
+      "Motion graphics",
+      "Posters & social design",
+      "Brand identity",
+      "AI video",
+      "Something else"
+    ],
+    "timelines": [
+      "As soon as possible",
+      "Within 1–2 weeks",
+      "This month",
+      "I'm flexible"
     ]
   }
 }
