@@ -188,12 +188,13 @@ const svg = (id, cls = 'i') => { const s = document.createElementNS('http://www.
 const isVideo = p => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(p || '');
 const clone = o => JSON.parse(JSON.stringify(o));
 let token = localStorage.getItem('tta_token') || '';
-let C = null, dirty = false, current = 'site';
+let C = null, dirty = false, current = 'site', rev = '', online = null; // online = live site, saves go through GitHub
 
 /* ---------- api ---------- */
 async function api(path, opts = {}) {
-  const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(opts.headers || {}) } });
+  const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(rev ? { 'X-Rev': rev } : {}), ...(opts.headers || {}) } });
   const data = await r.json().catch(() => ({}));
+  if (r.ok) rev = r.headers.get('X-Rev') || data.rev || rev;
   if (r.status === 401 && path !== '/api/login') { showLogin('Your session ended. Log in again.'); throw new Error('auth'); }
   if (!r.ok) throw new Error(data.error || 'Request failed (' + r.status + ')');
   return data;
@@ -201,7 +202,22 @@ async function api(path, opts = {}) {
 function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (err ? ' err' : ''); clearTimeout(t._t); t._t = setTimeout(() => t.className = 'toast', 2800); }
 
 /* ---------- upload with progress (+ auto poster for videos) ---------- */
-function upload(file, onProgress) {
+// online, files are limited to 4 MB: big images are made smaller here, big videos have to go through the computer
+async function fitOnline(file) {
+  if (!online || file.size <= online.maxUpload) return file;
+  if (/^image\/(png|jpeg|webp)$/.test(file.type)) {
+    const bmp = await createImageBitmap(file);
+    for (const [side, q] of [[2400, .88], [2000, .82], [1600, .78]]) {
+      const k = Math.min(1, side / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const b = await new Promise(ok => c.toBlob(ok, 'image/webp', q));
+      if (b && b.size <= online.maxUpload) return new File([b], file.name.replace(/\.\w+$/, '') + (b.type === 'image/webp' ? '.webp' : '.png'), { type: b.type });
+    }
+  }
+  throw new Error('This file is ' + (file.size / 1048576).toFixed(1) + ' MB. The online admin takes files up to 4 MB. Compress it, or add it from the admin on your computer.');
+}
+async function upload(file, onProgress) {
+  file = await fitOnline(file);
   return new Promise((ok, bad) => {
     const x = new XMLHttpRequest();
     x.open('POST', '/api/upload?name=' + encodeURIComponent(file.name));
@@ -228,6 +244,9 @@ async function uploadWithPoster(file, onProgress) {
   if (file.type.startsWith('video')) { const b = await posterFromVideo(file); if (b) poster = await upload(new File([b], file.name.replace(/\.\w+$/, '') + '-poster.jpg', { type: 'image/jpeg' })).catch(() => ''); }
   return { src, poster };
 }
+
+// a file uploaded online is on GitHub at once but on the site only after the rebuild, so show it from GitHub until then
+addEventListener('error', e => { const t = e.target; if (!online || !t.getAttribute || t.dataset.gh) return; const s = t.getAttribute('src') || ''; if (/^\/uploads\//.test(s)) { t.dataset.gh = 1; t.src = online.raw + s.slice(1); } }, true);
 
 /* ---------- state ---------- */
 function markDirty() { dirty = true; $('#state').textContent = 'Unsaved changes'; $('#state').className = 'state dirty'; $('#save').disabled = false; }
@@ -442,11 +461,11 @@ const PANES = {
   settings: { title: 'Settings', render: () => {
     const cur = el('input', { type: 'password', autocomplete: 'current-password' }), nw = el('input', { type: 'password', autocomplete: 'new-password' });
     const list = el('div', { class: 'backups' }, el('div', {}, el('span', {}, 'Loading…')));
-    api('/api/backups').then(b => list.replaceChildren(...(b.length ? b.slice(0, 25).map(x => el('div', {}, el('span', {}, x.name.replace(/^content-|\.json$/g, '').replace(/T(\d\d)-(\d\d)-(\d\d)-\d+Z/, ' $1:$2:$3 UTC')), el('button', { class: 'btn sm', onclick: async () => { if (!confirm('Replace the current content with this backup? The current version is backed up first.')) return; try { await api('/api/restore', { method: 'POST', body: JSON.stringify({ name: x.name }) }); await load(); toast('Backup restored'); } catch (e) { toast(e.message, true); } } }, 'Restore'))) : [el('div', {}, el('span', {}, 'No backups yet. One is made every time you save.'))]))).catch(() => {});
+    api('/api/backups').then(b => list.replaceChildren(...(b.length ? b.slice(0, 25).map(x => el('div', {}, el('span', {}, x.label || x.name.replace(/^content-|\.json$/g, '').replace(/T(\d\d)-(\d\d)-(\d\d)-\d+Z/, ' $1:$2:$3 UTC')), el('button', { class: 'btn sm', onclick: async () => { if (!confirm('Replace the current content with this backup? The current version is backed up first.')) return; try { await api('/api/restore', { method: 'POST', body: JSON.stringify({ name: x.name }) }); await load(); toast('Backup restored'); } catch (e) { toast(e.message, true); } } }, 'Restore'))) : [el('div', {}, el('span', {}, 'No backups yet. One is made every time you save.'))]))).catch(() => {});
     return [
       box('Change password', null, el('div', { class: 'grid' }, el('div', { class: 'f' }, el('label', {}, 'Current password'), cur), el('div', { class: 'f' }, el('label', {}, 'New password'), nw)),
         el('div', { style: 'margin-top:14px' }, el('button', { class: 'btn', onclick: async () => { try { await api('/api/password', { method: 'POST', body: JSON.stringify({ current: cur.value, password: nw.value }) }); cur.value = nw.value = ''; toast('Password changed'); } catch (e) { toast(e.message, true); } } }, 'Change password'))),
-      box('Backups', 'Every save keeps the previous version. The last 40 are kept.', list),
+      box('Backups', 'Every save keeps the previous version.', list),
       box('Export / import', 'Download all content as a file, or load one back.', el('div', { class: 'list-foot' },
         el('button', { class: 'btn sm', onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(C, null, 2)], { type: 'application/json' })), download: 'content.json' }); a.click(); } }, 'Download content.json'),
         el('label', { class: 'btn sm' }, 'Load a content.json', el('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: async e => { try { const d = JSON.parse(await e.target.files[0].text()); if (!d.portfolio || !d.profile) throw new Error('This file does not look like site content.'); C = d; markDirty(); renderPane(); toast('Loaded. Save to apply.'); } catch (er) { toast(er.message, true); } } })))),
@@ -484,7 +503,7 @@ async function load() { C = await api('/api/content'); ensureShape(); markClean(
 $('#save').onclick = async () => {
   const ids = new Set(); for (const s of C.portfolio.sections) { if (!s.id || ids.has(s.id) || RESERVED.includes(s.id)) s.id = uniqueId(s.title, C.portfolio.sections, s); ids.add(s.id); }
   $('#save').disabled = true; $('#save').textContent = 'Saving…';
-  try { await api('/api/content', { method: 'PUT', body: JSON.stringify(C) }); markClean(); toast('Saved. Your website is updated.'); } catch (e) { if (e.message !== 'auth') toast(e.message, true); $('#save').disabled = false; }
+  try { await api('/api/content', { method: 'PUT', body: JSON.stringify(C) }); markClean(); toast(online ? 'Saved. The live site updates in about a minute.' : 'Saved on this computer.'); } catch (e) { if (e.message !== 'auth') toast(e.message, true); $('#save').disabled = false; }
   $('#save').textContent = 'Save changes';
 };
 addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); if (dirty) $('#save').click(); } });
@@ -496,7 +515,8 @@ let setupMode = false;
 function showLogin(msg) { $('#app').classList.remove('on'); $('#login').hidden = false; $('#loginMsg').textContent = msg || ''; $('#pw').focus(); }
 async function start() {
   let st; try { st = await fetch('/api/status', { headers: token ? { Authorization: 'Bearer ' + token } : {} }).then(r => r.json()); } catch { $('#login').hidden = false; $('#loginMsg').textContent = 'Cannot reach the server. Start it with "node server.js" and open http://localhost:8000/admin.'; return; }
-  if (st.readOnly) { $('#login').hidden = false; $('#loginForm').innerHTML = '<h1>tanjid <em>the</em> artist</h1><p>This is the live website, so editing is switched off here.</p><p>Edit on your computer at <b>http://localhost:8000/admin</b>, then upload the changed <b>data/content.json</b> (and any new files in <b>public/uploads</b>) to GitHub. The live site updates by itself in about a minute.</p><a class="btn fire" href="/">Open the website</a>'; return; }
+  if (st.readOnly) { $('#login').hidden = false; $('#loginForm').innerHTML = '<h1>tanjid <em>the</em> artist</h1><p>Online editing is not switched on yet. In Vercel, open Settings → Environment Variables and add: <b>' + (st.missing || []).join('</b> and <b>') + '</b>. Then redeploy and reload this page.</p><p>ADMIN_PASSWORD needs at least 10 characters.</p><a class="btn fire" href="/">Open the website</a>'; return; }
+  online = st.online ? st : null;
   if (st.authed) { $('#login').hidden = true; $('#app').classList.add('on'); return load(); }
   setupMode = !st.hasPassword;
   $('#loginHint').textContent = setupMode ? 'Welcome! Choose a password for your admin panel (at least 6 characters).' : 'Log in to edit your website.';

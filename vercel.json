@@ -37,7 +37,7 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "{templates/**,data/content.json,public/render-core.js}"
+      "includeFiles": "{templates/**,data/content.json,public/render-core.js,online-admin.js}"
     }
   },
   "headers": [

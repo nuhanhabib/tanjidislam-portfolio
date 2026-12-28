@@ -20,7 +20,7 @@ const PORT = +process.env.PORT || 8000;
 const MAX_UPLOAD = 1024 * 1024 * 1024; // 1 GB per file
 const TOKEN_TTL = 1000 * 60 * 60 * 24 * 7; // 7 days
 
-// On Vercel (or any read-only host) the site is served read-only: pages render, editing is done on your computer.
+// On Vercel (or any read-only host) files cannot be saved: pages render from the repo, and /admin saves through GitHub (online-admin.js).
 const READ_ONLY = !!(process.env.VERCEL || process.env.READ_ONLY);
 if (!READ_ONLY) for (const d of [DATA, BACKUPS, UPLOADS]) { try { fs.mkdirSync(d, { recursive: true }); } catch {} }
 const TEMPLATE = fs.existsSync(path.join(ROOT, 'templates', 'index.html')) ? path.join(ROOT, 'templates', 'index.html') : path.join(PUB, 'index.html');
@@ -92,8 +92,8 @@ async function serveStatic(req, res, rel) {
 async function api(req, res, url) {
   const ip = req.socket.remoteAddress, p = url.pathname, m = req.method;
 
-  if (p === '/api/status' && m === 'GET') return json(res, 200, READ_ONLY ? { readOnly: true } : { hasPassword: hasPassword(), authed: authed(req), envPassword: !!process.env.ADMIN_PASSWORD });
-  if (READ_ONLY) return json(res, 403, { error: 'This is the live website, which is read-only. Edit on your computer (http://localhost:8000/admin), then upload the changed files to GitHub.' });
+  if (READ_ONLY) return require('./online-admin.js').api(req, res, url, { json, safeName, UPLOAD_EXT });
+  if (p === '/api/status' && m === 'GET') return json(res, 200, { hasPassword: hasPassword(), authed: authed(req), envPassword: !!process.env.ADMIN_PASSWORD });
 
   if (p === '/api/setup' && m === 'POST') {
     if (hasPassword()) return json(res, 409, { error: 'A password is already set. Log in instead.' });
