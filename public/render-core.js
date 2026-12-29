@@ -5,6 +5,9 @@
 /* ---------- helpers ---------- */
 const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const U = u => { u = String(u ?? '').trim(); if (!u) return ''; if (/^(https?:|mailto:|tel:|#|\/|\.\/)/i.test(u) || !/^[a-z][a-z0-9+.-]*:/i.test(u)) return u; return ''; };
+// Google Drive: a pasted share link is shown from Drive itself, resized by Google, so nothing is stored on the site
+const driveId = u => { const m = /^https?:\/\/(?:drive|docs|lh3)\.google(?:usercontent)?\.com\/(?:(?:.*?\/)?d\/|(?:open|uc|thumbnail)\?(?:.*&)?id=)([\w-]{20,80})/i.exec(String(u ?? '').trim()); return m ? m[1] : ''; };
+const M = (u, w = 1200) => { const id = driveId(u); return id ? `https://lh3.googleusercontent.com/d/${id}=w${w}` : U(u); };
 const NET = {linkedin:['in','LinkedIn'],behance:['be','Behance'],youtube:['yt','YouTube'],facebook:['fb','Facebook'],instagram:['ig','Instagram'],whatsapp:['chat','WhatsApp'],telegram:['tg','Telegram'],x:['x2','X (Twitter)'],tiktok:['tt','TikTok'],website:['globe','Website'],email:['mail','Email'],mail:['mail','Email']};
 const icon = (name, cls = 'i') => { const id = (NET[name] || [name])[0]; return `<svg class="${cls}"><use href="#i-${E(id)}"/></svg>`; };
 const PLAY = '<span class="play" aria-hidden="true"><svg><use href="#i-play"/></svg></span>';
@@ -23,11 +26,14 @@ function tile(it, cls = '', layout = '') {
   const shape = it.shape === 'vertical' ? '9/16' : it.shape === 'horizontal' ? '16/9' : it.shape === 'square' ? '1/1' : '';
   if (it.type === 'video') {
     const style = layout === 'masonry' ? ` style="aspect-ratio:${shape || '16/9'}"` : '';
-    return `<div class="tile ${cls}" data-cursor="Play"${style}><video class="art" src="${E(U(it.src))}"${it.poster ? ` poster="${E(U(it.poster))}"` : ''} muted loop playsinline preload="none" aria-label="${E([it.title, it.subtitle].filter(Boolean).join(' — '))}${it.craft ? ' | ' + E(it.craft) : ''}"></video>${PLAY}${cap}</div>`;
+    const gid = driveId(it.src), name = [it.title, it.subtitle].filter(Boolean).join(' — ');
+    // Drive does not let other sites play its videos directly: show the cover, open Drive's player on click
+    if (gid) return `<div class="tile ${cls}" data-cursor="Play"${style}><img class="art" src="${E(M(it.poster || it.src))}" alt="${E(name)}${it.craft ? ' | ' + E(it.craft) : ''}" loading="lazy" decoding="async" style="position:absolute;inset:0;height:100%">${PLAY}${cap}<button type="button" class="dv-open" data-drive="${E(gid)}" data-shape="${E(it.shape || '')}" aria-label="Play ${E(name || 'video')}"></button></div>`;
+    return `<div class="tile ${cls}" data-cursor="Play"${style}><video class="art" src="${E(U(it.src))}"${it.poster ? ` poster="${E(M(it.poster))}"` : ''} muted loop playsinline preload="none" aria-label="${E([it.title, it.subtitle].filter(Boolean).join(' — '))}${it.craft ? ' | ' + E(it.craft) : ''}"></video>${PLAY}${cap}</div>`;
   }
   const style = layout === 'masonry' && shape ? ` style="aspect-ratio:${shape}"` : '';
   const imgStyle = layout === 'masonry' && shape ? ' style="position:absolute;inset:0;height:100%"' : '';
-  return `<div class="tile ${cls}" data-cursor="View"${style}><img class="art" src="${E(U(it.src))}" alt="${E([it.title, it.subtitle].filter(Boolean).join(' — '))}${it.craft ? ' | ' + E(it.craft) + ' by ' + E(it.by || 'Tanjid Islam') : ''}" loading="lazy" decoding="async"${imgStyle}>${cap}</div>`;
+  return `<div class="tile ${cls}" data-cursor="View"${style}><img class="art" src="${E(M(it.src))}" alt="${E([it.title, it.subtitle].filter(Boolean).join(' — '))}${it.craft ? ' | ' + E(it.craft) + ' by ' + E(it.by || 'Tanjid Islam') : ''}" loading="lazy" decoding="async"${imgStyle}>${cap}</div>`;
 }
 
 const MORE = {};
@@ -80,9 +86,9 @@ function parts(C) {
   set('drawer', NAV.map(([h, l]) => `<a href="#${h}" role="menuitem">${l}</a>`).join('') + (waLink(CT.whatsapp) ? `<a href="${waLink(CT.whatsapp)}" class="dm-cta" role="menuitem">${icon('chat')}WhatsApp me</a>` : ''));
 
   // hero showreel
-  if (H.video) attr('reelvid', 'data-src', U(H.video)); if (H.videoMobile) attr('reelvid', 'data-src-m', U(H.videoMobile)); if (H.poster) attr('reelvid', 'poster', U(H.poster)); if (H.poster) attr('reelblur', 'style', `--poster:url('${String(U(H.poster)).replace(/['()\\]/g, '')}')`); attr('reelvid', 'aria-label', H.title || 'Showreel');
+  if (H.video && !driveId(H.video)) attr('reelvid', 'data-src', U(H.video)); if (H.videoMobile && !driveId(H.videoMobile)) attr('reelvid', 'data-src-m', U(H.videoMobile)); if (H.poster) attr('reelvid', 'poster', M(H.poster, 1920)); if (H.poster) attr('reelblur', 'style', `--poster:url('${String(M(H.poster, 1920)).replace(/['()\\]/g, '')}')`); attr('reelvid', 'aria-label', H.title || 'Showreel');
   txt('reellabel', H.label); txt('reeltitle', H.title); txt('reelsub', H.subtitle);
-  if (P.avatar) attr('reelavatar', 'src', U(P.avatar)); attr('reelavatar', 'alt', P.name || ''); txt('reelname', P.name); txt('reelrole', P.role);
+  if (P.avatar) attr('reelavatar', 'src', M(P.avatar, 200)); attr('reelavatar', 'alt', P.name || ''); txt('reelname', P.name); txt('reelrole', P.role);
   h.__socials = socials(C.socials);
 
   // name + fan
@@ -92,9 +98,9 @@ function parts(C) {
   const OFF = [['min(13.5vw,190px)', 5, 0], ['min(27vw,380px)', 11, 14], ['min(40vw,560px)', 16, 40]];
   const left = cards.slice(0, half).reverse(), right = cards.slice(half);
   const cardHTML = (c, i, side) => { const [x, r, y] = OFF[Math.min(i, 2)]; const tx = side < 0 ? `calc(${x} * -1)` : x;
-    return `<div class="card" style="--tx:${tx};--r:${side * r}deg;--ty:${y}px" data-cursor="View"><img class="art" src="${E(U(c.image))}" alt="${E([c.title, c.subtitle].filter(Boolean).join(' — '))} | design by ${E(P.name || '')}" decoding="async"><div class="lbl">${E(c.title)}<small>${E(c.subtitle)}</small></div></div>`; };
+    return `<div class="card" style="--tx:${tx};--r:${side * r}deg;--ty:${y}px" data-cursor="View"><img class="art" src="${E(M(c.image, 1000))}" alt="${E([c.title, c.subtitle].filter(Boolean).join(' — '))} | design by ${E(P.name || '')}" decoding="async"><div class="lbl">${E(c.title)}<small>${E(c.subtitle)}</small></div></div>`; };
   set('fan', left.map((c, i) => cardHTML(c, i, -1)).reverse().join('')
-    + `<div class="card me" style="--tx:0px;--r:0deg;--ty:-10px" data-cursor="Hi!"><img src="${E(U(P.photo))}" alt="${E(P.name)}" width="720" height="960"></div>`
+    + `<div class="card me" style="--tx:0px;--r:0deg;--ty:-10px" data-cursor="Hi!"><img src="${E(M(P.photo))}" alt="${E(P.name)}" width="720" height="960"></div>`
     + right.map((c, i) => cardHTML(c, i, 1)).join('')
     + (S.tags || []).slice(0, 4).map((t, i) => `<div class="tagfly t${i + 1}" aria-hidden="true"><svg><use href="#i-ptr"/></svg><span>${E(t)}</span></div>`).join(''));
   txt('herostatus', P.status); txt('heroloc', S.locationLine);
@@ -121,21 +127,21 @@ function parts(C) {
   // each cell holds one logo; with a website it becomes a link that covers the whole cell
   const site = u => { u = String(u || '').trim(); return !u ? '' : U(/^https?:\/\//i.test(u) ? u : /^[\w-]+(\.[\w-]+)+/.test(u) ? 'https://' + u : ''); };
   set('logos', (CL.logos || []).map(l => {
-    const inner = `${l.logo ? `<img src="${E(U(l.logo))}" alt="${E(l.name)}">` : `<b class="wm">${E(l.name)}</b>`}<small>${E(l.logo ? l.name : l.subtitle)}</small>`;
+    const inner = `${l.logo ? `<img src="${E(M(l.logo, 480))}" alt="${E(l.name)}">` : `<b class="wm">${E(l.name)}</b>`}<small>${E(l.logo ? l.name : l.subtitle)}</small>`;
     const href = site(l.url);
     return `<div>${href ? `<a class="lg" href="${E(href)}" target="_blank" rel="noopener" aria-label="${E(l.name)} website (opens in a new tab)">${inner}<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>` : `<span class="lg">${inner}</span>`}</div>`;
   }).join(''));
   const q = (CL.quotes || []).filter(x => x.quote);
-  set('quotes', q.map(x => `<figure class="quote glass"><p>${E(x.quote)}</p><figcaption class="who">${x.photo ? `<img src="${E(U(x.photo))}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover">` : '<i></i>'}<div>${E(x.name)}<small>${E(x.role)}</small></div></figcaption></figure>`).join(''));
+  set('quotes', q.map(x => `<figure class="quote glass"><p>${E(x.quote)}</p><figcaption class="who">${x.photo ? `<img src="${E(M(x.photo, 200))}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover">` : '<i></i>'}<div>${E(x.name)}<small>${E(x.role)}</small></div></figcaption></figure>`).join(''));
   attr('quotes', 'hidden', !q.length);
 
   // about
   const AB = C.about || {};
-  if (P.photo) attr('abphoto', 'src', U(P.photo)); attr('abphoto', 'alt', `Portrait of ${P.name || ''}, ${P.role || ''}`);
+  if (P.photo) attr('abphoto', 'src', M(P.photo)); attr('abphoto', 'alt', `Portrait of ${P.name || ''}, ${P.role || ''}`);
   txt('abname', P.name); txt('abloc', P.location); txt('abstatus', P.status);
   set('abhead', `<span class="label">${E(AB.label)}</span><h2 class="h2" id="ab-title">${accentTitle(AB.title, AB.accent)}</h2>`);
   set('abbio', String(AB.bio || '').split(/\n\s*\n/).filter(p => p.trim()).map(p => `<p class="lede">${E(p.trim())}</p>`).join(''));
-  set('timeline', (AB.timeline || []).map(t => `<li class="stop"><span class="stop-logo" aria-hidden="true">${U(t.logo) ? `<img src="${E(U(t.logo))}" alt="" loading="lazy">` : E(String(t.title || '').trim().charAt(0).toUpperCase())}</span><div><time>${E(t.time)}</time><h3>${E(t.title)}</h3><p>${E(t.role)}</p></div></li>`).join(''));
+  set('timeline', (AB.timeline || []).map(t => `<li class="stop"><span class="stop-logo" aria-hidden="true">${U(t.logo) ? `<img src="${E(M(t.logo, 240))}" alt="" loading="lazy">` : E(String(t.title || '').trim().charAt(0).toUpperCase())}</span><div><time>${E(t.time)}</time><h3>${E(t.title)}</h3><p>${E(t.role)}</p></div></li>`).join(''));
   attr('timeline', 'hidden', !(AB.timeline || []).length);
   set('tools', (AB.tools || []).map(t => `<span>${E(t)}</span>`).join(''));
 
@@ -149,7 +155,7 @@ function parts(C) {
 
   // footer
   const F = C.footer || {};
-  set('footbrand', F.logo ? `<div class="foot-logo"><img src="${E(U(F.logo))}" alt="${E(F.giantText || P.name || 'Logo')}"></div>` : `<div class="giant" aria-hidden="true">${E(F.giantText || P.name)}</div>`);
+  set('footbrand', F.logo ? `<div class="foot-logo"><img src="${E(M(F.logo, 1200))}" alt="${E(F.giantText || P.name || 'Logo')}"></div>` : `<div class="giant" aria-hidden="true">${E(F.giantText || P.name)}</div>`);
   set('footsoc', F.showSocials !== false ? socials(C.socials) : '');
   txt('copyright', F.copyright); txt('tagline', F.tagline);
   set('footlinks', (F.links || []).filter(l => l.label).map(l => `<a href="${E(U(l.url) || '#')}"${/^https?:/i.test(l.url) ? ' target="_blank" rel="noopener"' : ''}>${E(l.label)}</a>`).join(''));
@@ -157,6 +163,6 @@ function parts(C) {
 }
 
 
-const api = {parts, E, U};
+const api = {parts, E, U, M, driveId};
 if (typeof module === 'object' && module.exports) module.exports = api; else root.TTA_CORE = api;
 })(typeof self !== 'undefined' ? self : this);

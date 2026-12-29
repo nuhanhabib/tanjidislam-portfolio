@@ -92,6 +92,7 @@ async function serveStatic(req, res, rel) {
 async function api(req, res, url) {
   const ip = req.socket.remoteAddress, p = url.pathname, m = req.method;
 
+  if (p === '/api/drive' && m === 'GET') return json(res, 200, await driveInfo(url.searchParams.get('id')));
   if (READ_ONLY) return require('./online-admin.js').api(req, res, url, { json, safeName, UPLOAD_EXT });
   if (p === '/api/status' && m === 'GET') return json(res, 200, { hasPassword: hasPassword(), authed: authed(req), envPassword: !!process.env.ADMIN_PASSWORD });
 
@@ -187,6 +188,7 @@ async function api(req, res, url) {
 
 /* ---------- SEO: server-side render of the homepage ---------- */
 const core = require('./public/render-core.js');
+const driveInfo = require('./drive-info.js');
 const escA = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const escT = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function siteUrl(C, req) {
@@ -195,7 +197,7 @@ function siteUrl(C, req) {
   const proto = (req.headers['x-forwarded-proto'] || 'http').split(',')[0];
   return `${proto}://${req.headers['x-forwarded-host'] || req.headers.host || 'localhost:' + PORT}`;
 }
-const abs = (base, p) => !p ? '' : /^https?:\/\//i.test(p) ? p : `${base}/${String(p).replace(/^\.?\//, '')}`;
+const abs = (base, p) => !p ? '' : core.driveId(p) ? core.M(p, 1600) : /^https?:\/\//i.test(p) ? p : `${base}/${String(p).replace(/^\.?\//, '')}`;
 function seoHead(C, base) {
   const S = C.seo || {}, P = C.profile || {}, H = C.hero || {};
   const title = S.title || `${P.name || 'Portfolio'}`, desc = S.description || '';
@@ -230,7 +232,7 @@ function seoHead(C, base) {
     `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`,
     `<meta property="og:image:alt" content="${escA((P.name || '') + ' — ' + (P.role || ''))}">`,
     `<meta property="og:locale" content="en_US">`,
-    H.video ? `<meta property="og:video" content="${escA(abs(base, H.video))}">` : '',
+    H.video && !core.driveId(H.video) ? `<meta property="og:video" content="${escA(abs(base, H.video))}">` : '',
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="${escA(S.ogTitle || title)}">`,
     `<meta name="twitter:description" content="${escA(desc)}">`,
@@ -274,7 +276,7 @@ async function sitemapXml(req) {
   const C = JSON.parse(raw), base = siteUrl(C, req), x = s => escT(s).replace(/"/g, '&quot;');
   const imgs = [];
   for (const s of (C.portfolio || {}).sections || []) for (const it of s.items || []) {
-    const src = it.type === 'video' ? it.poster : it.src; if (src) imgs.push({ loc: abs(base, src), title: [it.title, it.subtitle].filter(Boolean).join(' — ') });
+    const src = it.type === 'video' ? it.poster || (core.driveId(it.src) ? it.src : '') : it.src; if (src) imgs.push({ loc: abs(base, src), title: [it.title, it.subtitle].filter(Boolean).join(' — ') });
   }
   if ((C.profile || {}).photo) imgs.push({ loc: abs(base, C.profile.photo), title: C.profile.name });
   const H = C.hero || {};

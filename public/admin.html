@@ -186,6 +186,20 @@ const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag)
 const app = (n, ...k) => n.append(...k.filter(x => x != null && x !== false));
 const svg = (id, cls = 'i') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', cls); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
 const isVideo = p => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(p || '');
+// Google Drive links: shown straight from Drive, nothing is uploaded (same rule as render-core.js)
+const driveId = u => { const m = /^https?:\/\/(?:drive|docs|lh3)\.google(?:usercontent)?\.com\/(?:(?:.*?\/)?d\/|(?:open|uc|thumbnail)\?(?:.*&)?id=)([\w-]{20,80})/i.exec(String(u || '').trim()); return m ? m[1] : ''; };
+const pic = v => driveId(v) ? `https://lh3.googleusercontent.com/d/${driveId(v)}=w400` : /^https?:/.test(v) ? v : '/' + String(v).replace(/^\//, '');
+async function readDrive(link) {
+  if (/drive\.google\.com\/.*folders\//i.test(link)) throw new Error('This is a link to a folder. Open the file itself in Drive and copy its link.');
+  const id = driveId(link); if (!id) throw new Error('This is not a Google Drive file link.');
+  const info = await fetch('/api/drive?id=' + id).then(r => r.json()).catch(() => ({ unknown: true }));
+  if (!info.ok && !info.unknown) throw new Error(info.error || 'Drive did not open this file.');
+  const size = await new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok(null); setTimeout(() => ok(null), 10000); i.src = `https://lh3.googleusercontent.com/d/${id}=w800`; });
+  if (info.unknown && !size) throw new Error('Drive did not open this file. In Drive: Share → General access → Anyone with the link.');
+  const r = size ? size[0] / size[1] : 0;
+  return { src: `https://drive.google.com/file/d/${id}/view`, type: info.type || '', name: info.name || '', shape: !r ? '' : r < .8 ? 'vertical' : r > 1.25 ? 'horizontal' : 'square' };
+}
+const niceName = n => n.replace(/\.\w+$/, '').replace(/[-_]+/g, ' ').trim();
 const clone = o => JSON.parse(JSON.stringify(o));
 let token = localStorage.getItem('tta_token') || '';
 let C = null, dirty = false, current = 'site', rev = '', online = null; // online = live site, saves go through GitHub
@@ -282,18 +296,36 @@ function tagsInput(obj, key) {
   return box;
 }
 function mediaInput(obj, f) {
-  const thumb = el('div', { class: 'thumb' }), path = el('input', { type: 'text', placeholder: 'uploads/file.jpg or https://…' }), bar = el('i'), prog = el('div', { class: 'prog' }, bar);
+  const thumb = el('div', { class: 'thumb' }), path = el('input', { type: 'text', placeholder: f.noDrive ? 'uploads/file.mp4 or https://…' : 'Paste a Google Drive link here' }), bar = el('i'), prog = el('div', { class: 'prog' }, bar);
   const accept = f.accept === 'image' ? 'image/*' : f.accept === 'video' ? 'video/*' : 'image/*,video/*';
   const file = el('input', { type: 'file', accept, hidden: true });
-  const show = () => { const v = get(obj, f.key) || ''; path.value = v; thumb.replaceChildren(v ? (isVideo(v) ? el('video', { src: '/' + v.replace(/^\//, ''), muted: true, preload: 'metadata' }) : el('img', { src: /^https?:/.test(v) ? v : '/' + v.replace(/^\//, ''), alt: '' })) : 'No file'); };
+  const show = () => { const v = get(obj, f.key) || ''; path.value = v; thumb.replaceChildren(v ? (isVideo(v) ? el('video', { src: '/' + v.replace(/^\//, ''), muted: true, preload: 'metadata' }) : el('img', { src: pic(v), alt: '' })) : 'No file'); };
   const apply = (src, poster) => { set(obj, f.key, src); if (f.posterKey && poster) set(obj, f.posterKey, poster); if (f.typeKey) set(obj, f.typeKey, isVideo(src) ? 'video' : 'image'); markDirty(); show(); f.onChange && f.onChange(src); };
   const doUpload = async fl => { if (!fl) return; prog.style.display = 'block'; bar.style.width = '0'; try { const r = await uploadWithPoster(fl, p => bar.style.width = (p * 100) + '%'); apply(r.src, r.poster); toast('Uploaded ' + fl.name); } catch (e) { toast(e.message, true); } prog.style.display = 'none'; };
   file.onchange = () => doUpload(file.files[0]);
-  path.oninput = () => { set(obj, f.key, path.value.trim()); if (f.typeKey) set(obj, f.typeKey, isVideo(path.value) ? 'video' : 'image'); markDirty(); show(); };
+  const note = el('span', { class: 'help', role: 'status' });
+  let run = 0;
+  const useDrive = async link => {
+    const me = ++run; note.style.color = '';
+    if (f.noDrive) { note.style.color = '#9B1F1C'; note.textContent = 'The showreel starts by itself, and Google Drive does not allow that on other websites. Upload this one video instead.'; path.value = get(obj, f.key) || ''; return; }
+    note.textContent = 'Checking the Drive link…';
+    try {
+      const d = await readDrive(link); if (me !== run) return;
+      if (f.accept === 'image' && d.type === 'video') throw new Error('This is a video. An image is needed here.');
+      set(obj, f.key, d.src);
+      if (f.typeKey) set(obj, f.typeKey, d.type || get(obj, f.typeKey) || 'image');
+      if (f.posterKey) set(obj, f.posterKey, '');
+      if (f.typeKey && get(obj, f.typeKey) === 'video' && d.shape) set(obj, 'shape', d.shape);
+      if (f.typeKey && !get(obj, 'title') && d.name) set(obj, 'title', niceName(d.name));
+      markDirty(); show(); note.textContent = (d.type === 'video' ? 'Video' : 'Image') + ' added from Drive. Keep it shared in Drive, or it disappears from the site.';
+      toast('Added from Google Drive'); f.onChange && f.onChange(d.src);
+    } catch (e) { if (me !== run) return; note.style.color = '#9B1F1C'; note.textContent = e.message; path.value = get(obj, f.key) || ''; }
+  };
+  path.oninput = () => { if (/(drive|docs)\.google\.com\//i.test(path.value)) return useDrive(path.value.trim()); run++; note.textContent = ''; set(obj, f.key, path.value.trim()); if (f.typeKey) set(obj, f.typeKey, isVideo(path.value) ? 'video' : 'image'); markDirty(); show(); };
   const box = el('div', { class: 'media' }, thumb, el('div', { class: 'col' }, path, el('div', { class: 'row' },
     el('button', { type: 'button', class: 'btn sm', onclick: () => file.click() }, svg('a-up2'), 'Upload'),
     el('button', { type: 'button', class: 'btn sm', onclick: () => openLibrary(src => apply(src, '')) }, svg('a-grid'), 'Choose from library'),
-    get(obj, f.key) && f.clearable !== false ? el('button', { type: 'button', class: 'btn sm danger', onclick: () => { apply('', ''); } }, 'Remove') : null), prog), file);
+    get(obj, f.key) && f.clearable !== false ? el('button', { type: 'button', class: 'btn sm danger', onclick: () => { apply('', ''); } }, 'Remove') : null), prog, note), file);
   box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('drop'); });
   box.addEventListener('dragleave', () => box.classList.remove('drop'));
   box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('drop'); doUpload(e.dataTransfer.files[0]); });
@@ -313,7 +345,7 @@ function listEditor(arr, opt) {
       const item = el('div', { class: 'item' + (opt.cardClass ? ' ' + opt.cardClass : '') + (i === openIdx ? ' open' : '') });
       const mini = opt.thumb && opt.thumb(it);
       const head = el('div', { class: 'item-h', onclick: e => { if (e.target.closest('.acts')) return; item.classList.toggle('open'); if (item.classList.contains('open') && !body.childElementCount) body.append(opt.render(it, () => draw(i))); } },
-        mini ? (isVideo(mini) ? el('video', { class: 'mini', src: '/' + mini, muted: true, preload: 'metadata' }) : el('img', { class: 'mini', src: /^https?:/.test(mini) ? mini : '/' + mini, alt: '' })) : null,
+        mini ? (isVideo(mini) && !driveId(mini) ? el('video', { class: 'mini', src: '/' + mini, muted: true, preload: 'metadata' }) : el('img', { class: 'mini', src: pic(mini), alt: '' })) : null,
         el('div', { class: 't' }, opt.title(it, i) || '(untitled)', opt.subtitle ? el('small', {}, opt.subtitle(it)) : null),
         el('div', { class: 'acts' },
           el('button', { type: 'button', class: 'btn icon sm', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; markDirty(); draw(); } }, svg('a-up')),
@@ -333,11 +365,12 @@ function listEditor(arr, opt) {
 /* ---------- portfolio item editor ---------- */
 function workItemFields(it, redraw) {
   return el('div', {}, fields(it, [
-    { key: 'src', label: 'Poster or video', type: 'media', posterKey: 'poster', typeKey: 'type', help: 'Upload an image (jpg, png, webp) or a video (mp4). A cover frame is made automatically for videos.', onChange: redraw },
+    { key: 'src', label: 'Poster or video', type: 'media', posterKey: 'poster', typeKey: 'type', help: 'Paste a Google Drive link (shared with “Anyone with the link”), or upload a file. Drive videos show a cover and open in a player when clicked.', onChange: redraw },
     { key: 'title', label: 'Title (client or project)' }, { key: 'subtitle', label: 'Subtitle' },
     { key: 'tag', label: 'Tag (optional)', placeholder: 'e.g. Spec ad, 3D, Logo' },
     { key: 'shape', label: 'Shape', type: 'select', options: [['auto', 'Auto'], ['vertical', 'Vertical 9:16 (reels)'], ['horizontal', 'Horizontal 16:9'], ['square', 'Square 1:1']] },
     { key: 'size', label: 'Size in grid', type: 'select', options: [['normal', 'Normal'], ['big', 'Big (bento layout)'], ['wide', 'Wide (bento layout)']] },
+    ...(driveId(it.src) ? [{ key: 'type', label: 'This Drive file is', type: 'select', options: [['image', 'An image'], ['video', 'A video']] }] : []),
   ]), it.type === 'video' ? el('div', { style: 'margin-top:14px' }, fields(it, [{ key: 'poster', label: 'Video cover image', type: 'media', accept: 'image', help: 'Shown before the video plays.' }])) : null);
 }
 const newItem = () => ({ type: 'image', src: '', poster: '', title: '', subtitle: '', tag: '', shape: 'auto', size: 'normal' });
@@ -356,7 +389,14 @@ function bulkAdd(arr, draw) {
     }
     btn.lastChild.textContent = 'Upload many at once'; inp.value = ''; toast(`Added ${files.length} file${files.length > 1 ? 's' : ''}. Remember to save.`);
   };
-  return [btn, inp];
+  const drv = el('button', { type: 'button', class: 'btn sm', onclick: async () => {
+    const text = prompt('Paste one or more Google Drive links (with a space between them):'); if (!text) return;
+    const links = text.split(/[\s,]+/).filter(Boolean); let ok = 0, bad = '';
+    for (const l of links) { drv.lastChild.textContent = `Checking ${ok + 1} of ${links.length}…`; try { const r = await readDrive(l); arr.push({ ...newItem(), type: r.type || 'image', src: r.src, shape: r.type === 'video' && r.shape ? r.shape : 'auto', title: niceName(r.name) }); ok++; } catch (e) { bad = e.message; } }
+    drv.lastChild.textContent = 'Add Drive links'; if (ok) { markDirty(); draw(); }
+    toast(bad ? `${ok} of ${links.length} added. ${bad}` : `Added ${ok} from Drive. Remember to save.`, !!bad);
+  } }, svg('a-plus'), 'Add Drive links');
+  return [drv, btn, inp];
 }
 
 /* ---------- panes ---------- */
@@ -377,8 +417,8 @@ const PANES = {
   ] },
   hero: { title: 'Hero showreel', render: () => [
     box('Showreel video', 'The full-screen video at the top. Use an MP4 (H.264). Around 1080p and under 30 MB loads well.', fields(C.hero, [
-      { key: 'video', label: 'Video', type: 'media', accept: 'video', posterKey: 'poster', clearable: false }, { key: 'poster', label: 'Cover image', type: 'media', accept: 'image' },
-      { key: 'videoMobile', label: 'Lighter video for phones (optional, ~720p)', type: 'media', accept: 'video', help: 'Phones load this one instead, so the site opens faster on mobile data.' },
+      { key: 'video', label: 'Video', type: 'media', accept: 'video', posterKey: 'poster', clearable: false, noDrive: true, help: 'This video starts by itself, so it has to be uploaded. Drive links work everywhere else.' }, { key: 'poster', label: 'Cover image', type: 'media', accept: 'image' },
+      { key: 'videoMobile', label: 'Lighter video for phones (optional, ~720p)', type: 'media', accept: 'video', noDrive: true, help: 'Phones load this one instead, so the site opens faster on mobile data.' },
       { key: 'autoplay', label: 'Start the showreel automatically when the site opens (muted — visitors can switch the sound on)', type: 'bool', defaultTrue: true, full: true },
       { key: 'label', label: 'Small label (top-left)' }, { key: 'title', label: 'Play button title' }, { key: 'subtitle', label: 'Play button subtitle', full: true }])),
   ] },

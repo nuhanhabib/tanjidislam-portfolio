@@ -115,6 +115,25 @@ function init(C) {
     else { const vo = new IntersectionObserver(es => es.forEach(e => { e.isIntersecting ? play(e.target) : e.target.pause(); }), {threshold: .6}); vids.forEach(v => vo.observe(v)); }
   }
 
+  // Google Drive videos: click the cover to open Drive's player on top of the page
+  { let dlg;
+    const open = btn => {
+      if (!dlg) {
+        dlg = d.createElement('dialog'); dlg.className = 'dv';
+        dlg.innerHTML = '<div class="dv-box"></div><button type="button" class="dv-x" aria-label="Close video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+        dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('.dv-x')) dlg.close(); });
+        dlg.addEventListener('close', () => { dlg.firstChild.replaceChildren(); b.style.overflow = ''; $('home')._sync && $('home')._sync(); });
+        b.appendChild(dlg);
+      }
+      const im = btn.parentElement.querySelector('img'), s = btn.dataset.shape;
+      const ar = s === 'vertical' ? 9 / 16 : s === 'horizontal' ? 16 / 9 : s === 'square' ? 1 : im && im.naturalWidth ? im.naturalWidth / im.naturalHeight : 16 / 9;
+      dlg.style.setProperty('--ar', ar.toFixed(4)); dlg.setAttribute('aria-label', btn.getAttribute('aria-label'));
+      const f = d.createElement('iframe'); f.src = `https://drive.google.com/file/d/${encodeURIComponent(btn.dataset.drive)}/preview`; f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true; f.title = btn.getAttribute('aria-label');
+      dlg.firstChild.replaceChildren(f); b.style.overflow = 'hidden'; dlg.showModal(); dlg.querySelector('.dv-x').focus();
+    };
+    d.querySelectorAll('.dv-open').forEach(btn => btn.addEventListener('click', () => open(btn)));
+  }
+
   // poster wall: fill columns left-to-right so the order reads row by row
   function wallLayout() {
     d.querySelectorAll('.wall2.rm').forEach(w => {
