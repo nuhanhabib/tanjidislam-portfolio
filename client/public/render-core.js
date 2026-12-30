@@ -1,4 +1,4 @@
-/* tanjidtheartist — shared page templates. Used by the browser (site.js) and by server.js,
+/* Tanjid Islam — shared page templates. Used by the browser (site.js) and by server/seo.js,
    which pre-renders the same HTML so search engines and link previews see the full page. */
 (function (root) {
 'use strict';
@@ -22,18 +22,22 @@ function socials(list) {
 }
 
 function tile(it, cls = '', layout = '') {
-  const cap = `<div class="cap"><div><b>${E(it.title)}</b><small>${E(it.subtitle)}</small></div>${it.tag ? `<span class="tag">${E(it.tag)}</span>` : ''}</div>`;
+  // every project has its own page (/project/…): Drive videos keep the tile for the player, so there the title is the link
+  const page = it.slug ? '/project/' + encodeURIComponent(it.slug) : '', full = [it.title, it.subtitle].filter(Boolean).join(' — '), drv = it.type === 'video' && driveId(it.src);
+  const altText = it.alt || full + (it.craft ? ' | ' + it.craft + ' by ' + (it.by || 'Tanjid Islam') : '');
+  const link = page && !drv ? `<a class="tl" href="${E(page)}" aria-label="${E(full || 'Project')}"></a>` : '';
+  const cap = `<div class="cap"><div><b>${page && drv ? `<a href="${E(page)}">${E(it.title || 'Project')}</a>` : E(it.title)}</b><small>${E(it.subtitle)}</small></div>${it.tag ? `<span class="tag">${E(it.tag)}</span>` : ''}</div>`;
   const shape = it.shape === 'vertical' ? '9/16' : it.shape === 'horizontal' ? '16/9' : it.shape === 'square' ? '1/1' : '';
   if (it.type === 'video') {
     const style = layout === 'masonry' ? ` style="aspect-ratio:${shape || '16/9'}"` : '';
     const gid = driveId(it.src), name = [it.title, it.subtitle].filter(Boolean).join(' — ');
     // Drive does not let other sites play its videos directly: show the cover, open Drive's player on click
-    if (gid) return `<div class="tile ${cls}" data-cursor="Play"${style}><img class="art" src="${E(M(it.poster || it.src))}" alt="${E(name)}${it.craft ? ' | ' + E(it.craft) : ''}" loading="lazy" decoding="async" style="position:absolute;inset:0;height:100%">${PLAY}${cap}<button type="button" class="dv-open" data-drive="${E(gid)}" data-shape="${E(it.shape || '')}" aria-label="Play ${E(name || 'video')}"></button></div>`;
-    return `<div class="tile ${cls}" data-cursor="Play"${style}><video class="art" src="${E(U(it.src))}"${it.poster ? ` poster="${E(M(it.poster))}"` : ''} muted loop playsinline preload="none" aria-label="${E([it.title, it.subtitle].filter(Boolean).join(' — '))}${it.craft ? ' | ' + E(it.craft) : ''}"></video>${PLAY}${cap}</div>`;
+    if (gid) return `<div class="tile ${cls}" data-cursor="Play"${style}><img class="art" src="${E(M(it.poster || it.src))}" alt="${E(altText)}" loading="lazy" decoding="async" style="position:absolute;inset:0;height:100%">${PLAY}${cap}<button type="button" class="dv-open" data-drive="${E(gid)}" data-shape="${E(it.shape || '')}" aria-label="Play ${E(name || 'video')}"></button></div>`;
+    return `<div class="tile ${cls}" data-cursor="Play"${style}><video class="art" src="${E(U(it.src))}"${it.poster ? ` poster="${E(M(it.poster))}"` : ''} muted loop playsinline preload="none" aria-label="${E(altText)}"></video>${PLAY}${cap}${link}</div>`;
   }
   const style = layout === 'masonry' && shape ? ` style="aspect-ratio:${shape}"` : '';
   const imgStyle = layout === 'masonry' && shape ? ' style="position:absolute;inset:0;height:100%"' : '';
-  return `<div class="tile ${cls}" data-cursor="View"${style}><img class="art" src="${E(M(it.src))}" alt="${E([it.title, it.subtitle].filter(Boolean).join(' — '))}${it.craft ? ' | ' + E(it.craft) + ' by ' + E(it.by || 'Tanjid Islam') : ''}" loading="lazy" decoding="async"${imgStyle}>${cap}</div>`;
+  return `<div class="tile ${cls}" data-cursor="View"${style}><img class="art" src="${E(M(it.src))}" alt="${E(altText)}" loading="lazy" decoding="async"${imgStyle}>${cap}${link}</div>`;
 }
 
 const MORE = {};
@@ -78,7 +82,7 @@ function parts(C) {
   if ((C.intro || {}).enabled === false) attr('intro', 'hidden', true);
 
   // nav
-  set('brand', `${E(B.first)}<span class="bx">${E(B.mid)}</span>${E(B.last)}`);
+  set('brand', `${E(B.first)}${B.mid ? `<span class="bx">${E(B.mid)}</span>` : ''}${E(B.last)}`);
   attr('brand', 'aria-label', `${[B.first, B.mid, B.last].filter(Boolean).join(' ')}, home`);
   const NAV = [['home','Home'],['portfolio','Portfolio'],['services','Services'],['clients','Clients'],['about','About'],['contact','Contact']];
   set('navlinks', NAV.map(([h, l]) => `<li><a href="#${h}">${l}</a></li>`).join(''));

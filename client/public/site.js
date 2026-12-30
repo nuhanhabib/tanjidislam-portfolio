@@ -1,5 +1,5 @@
-/* tanjidtheartist — renders the whole page from content.json, then wires up the interactions.
-   Edit content from /admin (when running server.js) or by editing data/content.json. */
+/* Tanjid Islam — renders the whole page from content.json, then wires up the interactions.
+   Edit content from /admin; it is stored in MySQL. */
 (() => {
 const d = document, b = d.body, root = d.documentElement;
 root.classList.add('js');
@@ -291,5 +291,5 @@ fetch('content.json', {cache: 'no-store'})
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .then(render).then(C => { init(C); window.TTA_CONTENT = C; document.dispatchEvent(new CustomEvent('tta:ready', {detail: C})); })
   .catch(err => { console.error(err); b.classList.remove('locked'); $('intro').classList.add('gone');
-    const n = d.createElement('div'); n.className = 'cms-error'; n.textContent = 'The site content could not be loaded. Open the site through the server (node server.js) so content.json is available.'; b.appendChild(n); });
+    const n = d.createElement('div'); n.className = 'cms-error'; n.textContent = 'The site content could not be loaded. Open the site through the server (npm start) so content.json is available.'; b.appendChild(n); });
 })();

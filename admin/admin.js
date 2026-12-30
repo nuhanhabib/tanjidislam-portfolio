@@ -1,185 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>Admin — tanjidtheartist</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600..800&family=Manrope:wght@400..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<style>
-:root{--ivory:#EDE6E0;--paper:#F6F1EC;--card:#FFFDFB;--ink:#140707;--ink2:#5B4744;--line:rgba(20,7,7,.12);--line2:rgba(20,7,7,.22);--wine:#8A1A18;--crimson:#9B1F1C;--accent:#C9352E;--rose:#E7B5AC;--ok:#2F6B3A;--r:14px;--grad:linear-gradient(135deg,#520F0F,#9B1F1C 60%,#C9352E)}
-*{box-sizing:border-box}html,body{margin:0}
-body{font:15px/1.5 Manrope,system-ui,sans-serif;color:var(--ink);background:var(--ivory)}
-button,input,select,textarea{font:inherit;color:inherit}
-h1,h2,h3{font-family:Syne,sans-serif;margin:0;letter-spacing:-.01em}
-a{color:var(--wine)}
-.i{width:18px;height:18px;flex:none}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--card);border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap;text-decoration:none;color:var(--ink)}
-.btn:hover{border-color:var(--ink)}
-.btn.fire{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 6px 18px -8px rgba(138,26,24,.7)}
-.btn.fire:disabled{opacity:.45;box-shadow:none;cursor:default}
-.btn.ghost{background:transparent}
-.btn.sm{padding:5px 11px;font-size:13px}
-.btn.icon{padding:7px;border-radius:10px}
-.btn.danger{color:var(--crimson)}
-.btn.danger:hover{border-color:var(--crimson);background:#fbeceb}
-
-/* login */
-#login[hidden]{display:none}
-#login{min-height:100vh;display:grid;place-items:center;padding:24px}
-.login-card{width:min(400px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px;box-shadow:0 30px 60px -30px rgba(82,15,15,.35)}
-.login-card h1{font-size:26px}.login-card h1 em{font-family:'Instrument Serif',serif;font-weight:400;color:var(--wine)}
-.login-card p{color:var(--ink2);margin:6px 0 22px}
-.login-card .btn{width:100%;justify-content:center;margin-top:14px;padding:12px}
-.msg{color:var(--crimson);font-size:14px;min-height:20px;margin-top:10px}
-
-/* layout */
-#app{display:none;min-height:100vh;grid-template-columns:240px 1fr}
-#app.on{display:grid}
-aside{background:#1A0A09;color:#F3E9E4;padding:22px 14px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
-.logo{font-family:Syne;font-weight:800;font-size:19px;padding:4px 10px 18px}.logo em{font-family:'Instrument Serif';font-weight:400;font-style:italic;color:var(--rose);padding:0 3px}
-.logo small{display:block;font:500 12px Manrope;color:#B9A39E;margin-top:2px}
-.tab{display:flex;align-items:center;gap:10px;background:none;border:0;color:#D9C9C4;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left;font-weight:600}
-.tab:hover{background:rgba(255,255,255,.06);color:#fff}
-.tab[aria-current=true]{background:var(--grad);color:#fff}
-aside .sp{flex:1}
-aside .btn{background:transparent;color:#D9C9C4;border-color:rgba(255,255,255,.18)}
-main{min-width:0}
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:14px 28px;background:rgba(237,230,224,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.top h2{font-size:20px;flex:1}
-.state{font-size:13px;color:var(--ink2)}.state.dirty{color:var(--crimson);font-weight:600}
-.menu-toggle{display:none}
-.pane{padding:26px 28px 120px;max-width:980px}
-.pane>p.hint{color:var(--ink2);margin:-6px 0 20px}
-
-/* form */
-.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:18px}
-.box>h3{font-size:16px;margin-bottom:4px}.box>.sub{color:var(--ink2);font-size:13.5px;margin:0 0 14px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
-.f{display:flex;flex-direction:column;gap:6px;min-width:0}
-.f.full{grid-column:1/-1}
-.f>label,.f>.lab{font-size:13px;font-weight:700;color:var(--ink)}
-.f .help{font-size:12.5px;color:var(--ink2)}
-input[type=text],input[type=url],input[type=password],input[type=email],select,textarea{width:100%;border:1px solid var(--line2);background:#fff;border-radius:10px;padding:9px 12px;outline:none}
-input:focus,select:focus,textarea:focus{border-color:var(--wine);box-shadow:0 0 0 3px rgba(201,53,46,.14)}
-textarea{min-height:90px;resize:vertical;line-height:1.55}
-.check{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
-.check input{width:18px;height:18px;accent-color:var(--wine)}
-
-/* media field */
-.media{display:flex;gap:12px;align-items:flex-start}
-.thumb{width:92px;height:92px;border-radius:10px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/14px 14px;border:1px solid var(--line);flex:none;overflow:hidden;display:grid;place-items:center;color:var(--ink2);font-size:11px;text-align:center}
-.thumb img,.thumb video{width:100%;height:100%;object-fit:cover;display:block}
-.media .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.media .row{display:flex;gap:6px;flex-wrap:wrap}
-.prog{height:6px;border-radius:9px;background:var(--line);overflow:hidden;display:none}.prog i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
-.drop{outline:2px dashed var(--accent);outline-offset:4px;border-radius:12px}
-
-/* lists */
-.list{display:flex;flex-direction:column;gap:10px}
-.item{border:1px solid var(--line);border-radius:12px;background:var(--paper)}
-.item-h{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 12px;cursor:pointer;user-select:none}
-.item-h .mini{width:38px;height:38px;border-radius:8px;object-fit:cover;background:#ddd;flex:none}
-.item-h .t{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item-h .t small{font-weight:500;color:var(--ink2);margin-left:6px}
-.item-h .acts{display:flex;gap:4px}
-.item-b{padding:4px 14px 16px;border-top:1px solid var(--line);display:none}
-.item.open>.item-b{display:block}
-.item.open>.item-h .chev{transform:rotate(180deg)}
-.chev{transition:transform .2s}
-.list-foot{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
-.tags{display:flex;flex-wrap:wrap;gap:6px;border:1px solid var(--line2);border-radius:10px;padding:6px;background:#fff}
-.tags span{display:inline-flex;align-items:center;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 10px;font-size:13px}
-.tags span button{border:0;background:none;cursor:pointer;color:var(--ink2);padding:0 3px;font-size:15px;line-height:1}
-.tags input{border:0;outline:0;flex:1;min-width:120px;padding:4px}
-.empty{color:var(--ink2);font-size:14px;padding:14px;border:1px dashed var(--line2);border-radius:12px;text-align:center}
-.sec-card .item-h{padding:12px 12px 12px 16px}.sec-card .item-h .t{font-size:16px}
-
-/* library modal */
-dialog{border:0;border-radius:20px;padding:0;width:min(860px,94vw);max-height:86vh;box-shadow:0 40px 80px -30px rgba(0,0,0,.5);background:var(--card)}
-dialog::backdrop{background:rgba(20,7,7,.45);backdrop-filter:blur(3px)}
-.dlg-h{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}.dlg-h h3{flex:1}
-.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;padding:18px 20px;overflow:auto;max-height:calc(86vh - 70px)}
-.lib figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper);display:flex;flex-direction:column}
-.lib figure .pv{aspect-ratio:1;background:#ddd;cursor:pointer}.lib figure .pv img,.lib figure .pv video{width:100%;height:100%;object-fit:cover;display:block}
-.lib figcaption{font-size:11.5px;padding:6px 8px;display:flex;gap:4px;align-items:center}.lib figcaption span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lib h4{grid-column:1/-1;margin:6px 0 0;font:700 13px Manrope;color:var(--ink2)}
-
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;transition:.25s;z-index:100;pointer-events:none;max-width:90vw}
-.toast.on{opacity:1;transform:translateX(-50%)}.toast.err{background:var(--crimson)}
-.backups{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
-.backups div{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13.5px}.backups div span{flex:1}
-
-@media (max-width:880px){
-  #app.on{grid-template-columns:1fr}
-  aside{position:fixed;inset:0 auto 0 0;width:260px;z-index:50;transform:translateX(-100%);transition:transform .25s}
-  aside.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.4)}
-  .menu-toggle{display:inline-flex}
-  .grid{grid-template-columns:1fr}
-  .pane{padding:18px 14px 120px}.top{padding:12px 14px}
-  .top .hide-sm{display:none}
-}
-</style>
-</head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="a-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="a-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="a-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></g></symbol>
-    <symbol id="a-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="a-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="a-up2" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="a-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></g></symbol>
-    <symbol id="a-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
-    <symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="a-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-  </defs>
-</svg>
-
-<!-- LOGIN -->
-<section id="login" hidden>
-  <form class="login-card" id="loginForm">
-    <h1>tanjid <em>the</em> artist</h1>
-    <p id="loginHint">Log in to edit your website.</p>
-    <div class="f"><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" required></div>
-    <div class="f" id="pw2Wrap" hidden style="margin-top:12px"><label for="pw2">Repeat password</label><input type="password" id="pw2" autocomplete="new-password"></div>
-    <button class="btn fire" type="submit" id="loginBtn">Log in</button>
-    <div class="msg" id="loginMsg" role="alert"></div>
-  </form>
-</section>
-
-<!-- APP -->
-<div id="app">
-  <aside id="side">
-    <div class="logo">tanjid<em>the</em>artist<small>Website admin</small></div>
-    <nav id="tabs" aria-label="Sections"></nav>
-    <div class="sp"></div>
-    <a class="btn sm" href="/" target="_blank" rel="noopener"><svg class="i"><use href="#a-eye"/></svg>Open website</a>
-    <button class="btn sm" id="logout">Log out</button>
-  </aside>
-  <main>
-    <div class="top">
-      <button class="btn icon menu-toggle" id="menuToggle" aria-label="Open sections"><svg class="i"><use href="#a-menu"/></svg></button>
-      <h2 id="paneTitle"></h2>
-      <span class="state" id="state" role="status">All changes saved</span>
-      <a class="btn ghost hide-sm" href="/" target="_blank" rel="noopener"><svg class="i"><use href="#a-eye"/></svg>View site</a>
-      <button class="btn fire" id="save" disabled>Save changes</button>
-    </div>
-    <div class="pane" id="pane"></div>
-  </main>
-</div>
-
-<dialog id="libDlg">
-  <div class="dlg-h"><h3>Media library</h3><label class="btn sm"><svg class="i"><use href="#a-up2"/></svg>Upload<input type="file" id="libUpload" accept="image/*,video/*" multiple hidden></label><button class="btn icon" id="libClose" aria-label="Close"><svg class="i"><use href="#a-x"/></svg></button></div>
-  <div class="lib" id="lib"></div>
-</dialog>
-<div class="toast" id="toast" role="status"></div>
-
-<script>
 (() => {
 const $ = s => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (k === 'html') n.innerHTML = v; else n.setAttribute(k, v === true ? '' : v); } for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(k)); return n; };
@@ -192,7 +10,7 @@ const pic = v => driveId(v) ? `https://lh3.googleusercontent.com/d/${driveId(v)}
 async function readDrive(link) {
   if (/drive\.google\.com\/.*folders\//i.test(link)) throw new Error('This is a link to a folder. Open the file itself in Drive and copy its link.');
   const id = driveId(link); if (!id) throw new Error('This is not a Google Drive file link.');
-  const info = await fetch('/api/drive?id=' + id).then(r => r.json()).catch(() => ({ unknown: true }));
+  const info = await api('/api/drive?id=' + id).catch(() => ({ unknown: true }));
   if (!info.ok && !info.unknown) throw new Error(info.error || 'Drive did not open this file.');
   const size = await new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok(null); setTimeout(() => ok(null), 10000); i.src = `https://lh3.googleusercontent.com/d/${id}=w800`; });
   if (info.unknown && !size) throw new Error('Drive did not open this file. In Drive: Share → General access → Anyone with the link.');
@@ -200,9 +18,28 @@ async function readDrive(link) {
   return { src: `https://drive.google.com/file/d/${id}/view`, type: info.type || '', name: info.name || '', shape: !r ? '' : r < .8 ? 'vertical' : r > 1.25 ? 'horizontal' : 'square' };
 }
 const niceName = n => n.replace(/\.\w+$/, '').replace(/[-_]+/g, ' ').trim();
+/* Any pasted address → something the website can show. Google Drive, Google Images, or a direct link from any website. */
+function realLink(v) { // Google wraps addresses in its own links: take out the real one
+  try { const u = new URL(v); if (/(^|\.)google\.[a-z.]+$/i.test(u.hostname)) { const inner = u.pathname === '/imgres' ? u.searchParams.get('imgurl') : u.pathname === '/url' ? u.searchParams.get('url') || u.searchParams.get('q') : ''; if (/^https?:/i.test(inner || '')) return inner; } } catch {}
+  return v;
+}
+const loads = (tag, src) => new Promise(ok => { const n = document.createElement(tag), t = setTimeout(() => ok(null), 15000), done = v => { clearTimeout(t); ok(v); }; n.referrerPolicy = 'strict-origin-when-cross-origin'; n.onerror = () => done(null); if (tag === 'img') n.onload = () => done([n.naturalWidth, n.naturalHeight]); else { n.preload = 'metadata'; n.muted = true; n.onloadedmetadata = () => done([n.videoWidth, n.videoHeight]); } n.src = src; });
+async function readLink(raw) {
+  let v = realLink(String(raw || '').trim());
+  if (/^data:/i.test(v)) throw new Error('This is only a small preview, not a link. On Google Images, click the picture to open it large, then right-click it and choose "Copy image address".');
+  if (/^(www\.|drive\.google|docs\.google)/i.test(v)) v = 'https://' + v;
+  if (!/^https?:\/\//i.test(v)) throw new Error('This is not a link. It should start with https://');
+  if (/^https?:\/\/(photos\.app\.goo\.gl|photos\.google\.com|goo\.gl\/photos)/i.test(v)) throw new Error('This link opens a Google Photos page, not the picture itself. Put the picture in Google Drive and share it, or right-click the open photo and choose "Copy image address".');
+  if (driveId(v) || /^https?:\/\/(drive|docs)\.google\.com\//i.test(v)) return { ...(await readDrive(v)), from: 'Google Drive' };
+  v = v.replace(/^http:/i, 'https:'); // visitors' browsers block pictures from addresses without https
+  const host = new URL(v).hostname.replace(/^www\./, ''), video = isVideo(v.split('#')[0]), size = await loads(video ? 'video' : 'img', v);
+  if (!size) throw new Error(`${host} did not give us a picture for this link. Right-click the picture itself, choose "Copy image address", and paste that. Some websites block this: then save the picture and upload it.`);
+  const k = size[0] / size[1] || 0, file = decodeURIComponent((v.split(/[?#]/)[0].split('/').pop() || '').replace(/%(?![0-9a-f]{2})/gi, ''));
+  return { src: v, type: video ? 'video' : 'image', name: /\.\w{3,4}$/.test(file) ? file : '', from: host, small: !video && Math.max(...size) < 500, shape: !k ? '' : k < .8 ? 'vertical' : k > 1.25 ? 'horizontal' : 'square' };
+}
 const clone = o => JSON.parse(JSON.stringify(o));
-let token = localStorage.getItem('tta_token') || '';
-let C = null, dirty = false, current = 'site', rev = '', online = null; // online = live site, saves go through GitHub
+let token = localStorage.getItem('ti_token') || '';
+let C = null, dirty = false, current = 'site', rev = '', limits = { maxImage: 4194304, maxVideo: 4194304 };
 
 /* ---------- api ---------- */
 async function api(path, opts = {}) {
@@ -216,19 +53,19 @@ async function api(path, opts = {}) {
 function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (err ? ' err' : ''); clearTimeout(t._t); t._t = setTimeout(() => t.className = 'toast', 2800); }
 
 /* ---------- upload with progress (+ auto poster for videos) ---------- */
-// online, files are limited to 4 MB: big images are made smaller here, big videos have to go through the computer
+// pictures over 4 MB are made smaller here, so every picture fits in the database
 async function fitOnline(file) {
-  if (!online || file.size <= online.maxUpload) return file;
+  const max = /^image\//.test(file.type) ? limits.maxImage : limits.maxVideo; if (file.size <= max) return file;
   if (/^image\/(png|jpeg|webp)$/.test(file.type)) {
     const bmp = await createImageBitmap(file);
     for (const [side, q] of [[2400, .88], [2000, .82], [1600, .78]]) {
       const k = Math.min(1, side / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
       c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
       const b = await new Promise(ok => c.toBlob(ok, 'image/webp', q));
-      if (b && b.size <= online.maxUpload) return new File([b], file.name.replace(/\.\w+$/, '') + (b.type === 'image/webp' ? '.webp' : '.png'), { type: b.type });
+      if (b && b.size <= max) return new File([b], file.name.replace(/\.\w+$/, '') + (b.type === 'image/webp' ? '.webp' : '.png'), { type: b.type });
     }
   }
-  throw new Error('This file is ' + (file.size / 1048576).toFixed(1) + ' MB. The online admin takes files up to 4 MB. Compress it, or add it from the admin on your computer.');
+  throw new Error('This file is ' + (file.size / 1048576).toFixed(1) + ' MB. The limit here is 4 MB. Put it in Google Drive and paste the link instead.');
 }
 async function upload(file, onProgress) {
   file = await fitOnline(file);
@@ -238,7 +75,7 @@ async function upload(file, onProgress) {
     x.setRequestHeader('Authorization', 'Bearer ' + token);
     x.setRequestHeader('Content-Type', 'application/octet-stream');
     x.upload.onprogress = e => e.lengthComputable && onProgress && onProgress(e.loaded / e.total);
-    x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch {} x.status < 300 ? ok(d.path) : bad(new Error(d.error || 'Upload failed')); };
+    x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch {} if (d.localOnly) setTimeout(() => toast('Big video: saved on this computer only. For the online website, use a Google Drive link.'), 3200); x.status < 300 ? ok(d.path) : bad(new Error(d.error || 'Upload failed')); };
     x.onerror = () => bad(new Error('Upload failed. Check that the server is running.'));
     x.send(file);
   });
@@ -258,9 +95,6 @@ async function uploadWithPoster(file, onProgress) {
   if (file.type.startsWith('video')) { const b = await posterFromVideo(file); if (b) poster = await upload(new File([b], file.name.replace(/\.\w+$/, '') + '-poster.jpg', { type: 'image/jpeg' })).catch(() => ''); }
   return { src, poster };
 }
-
-// a file uploaded online is on GitHub at once but on the site only after the rebuild, so show it from GitHub until then
-addEventListener('error', e => { const t = e.target; if (!online || !t.getAttribute || t.dataset.gh) return; const s = t.getAttribute('src') || ''; if (/^\/uploads\//.test(s)) { t.dataset.gh = 1; t.src = online.raw + s.slice(1); } }, true);
 
 /* ---------- state ---------- */
 function markDirty() { dirty = true; $('#state').textContent = 'Unsaved changes'; $('#state').className = 'state dirty'; $('#save').disabled = false; }
@@ -296,33 +130,37 @@ function tagsInput(obj, key) {
   return box;
 }
 function mediaInput(obj, f) {
-  const thumb = el('div', { class: 'thumb' }), path = el('input', { type: 'text', placeholder: f.noDrive ? 'uploads/file.mp4 or https://…' : 'Paste a Google Drive link here' }), bar = el('i'), prog = el('div', { class: 'prog' }, bar);
+  const thumb = el('div', { class: 'thumb' }), path = el('input', { type: 'text', 'aria-label': (f.label || 'File') + ' link', placeholder: f.noDrive ? 'Paste a direct video link (https://….mp4)' : f.accept === 'image' ? 'Paste an image link: Google Drive or any website' : 'Paste a link: Google Drive or any website' }), bar = el('i'), prog = el('div', { class: 'prog' }, bar);
   const accept = f.accept === 'image' ? 'image/*' : f.accept === 'video' ? 'video/*' : 'image/*,video/*';
   const file = el('input', { type: 'file', accept, hidden: true });
-  const show = () => { const v = get(obj, f.key) || ''; path.value = v; thumb.replaceChildren(v ? (isVideo(v) ? el('video', { src: '/' + v.replace(/^\//, ''), muted: true, preload: 'metadata' }) : el('img', { src: pic(v), alt: '' })) : 'No file'); };
+  const show = () => { const v = get(obj, f.key) || ''; path.value = v; thumb.replaceChildren(v ? (isVideo(v) ? el('video', { src: pic(v), muted: true, preload: 'metadata' }) : el('img', { src: pic(v), alt: '' })) : 'No file'); };
   const apply = (src, poster) => { set(obj, f.key, src); if (f.posterKey && poster) set(obj, f.posterKey, poster); if (f.typeKey) set(obj, f.typeKey, isVideo(src) ? 'video' : 'image'); markDirty(); show(); f.onChange && f.onChange(src); };
   const doUpload = async fl => { if (!fl) return; prog.style.display = 'block'; bar.style.width = '0'; try { const r = await uploadWithPoster(fl, p => bar.style.width = (p * 100) + '%'); apply(r.src, r.poster); toast('Uploaded ' + fl.name); } catch (e) { toast(e.message, true); } prog.style.display = 'none'; };
   file.onchange = () => doUpload(file.files[0]);
   const note = el('span', { class: 'help', role: 'status' });
   let run = 0;
-  const useDrive = async link => {
-    const me = ++run; note.style.color = '';
-    if (f.noDrive) { note.style.color = '#9B1F1C'; note.textContent = 'The showreel starts by itself, and Google Drive does not allow that on other websites. Upload this one video instead.'; path.value = get(obj, f.key) || ''; return; }
-    note.textContent = 'Checking the Drive link…';
+  const useLink = async () => {
+    const link = path.value.trim(), now = get(obj, f.key) || ''; if (link === now) return; const me = ++run; note.style.color = '';
+    if (!link) { note.textContent = ''; return apply('', ''); }
+    if (/^\/?(uploads|work|logos)\/[^:]+$|^[\w-]+\.\w{3,4}$/.test(link)) { note.textContent = ''; return apply(link.replace(/^\//, ''), ''); } // a file already on the site
+    note.textContent = 'Checking the link…';
     try {
-      const d = await readDrive(link); if (me !== run) return;
+      const d = await readLink(link); if (me !== run) return;
+      if (f.noDrive && driveId(d.src)) throw new Error('The showreel starts by itself, and Google Drive does not allow that on other websites. Upload the video, or use a direct .mp4 link.');
       if (f.accept === 'image' && d.type === 'video') throw new Error('This is a video. An image is needed here.');
+      if (f.accept === 'video' && d.type === 'image') throw new Error('This is an image. A video is needed here.');
       set(obj, f.key, d.src);
       if (f.typeKey) set(obj, f.typeKey, d.type || get(obj, f.typeKey) || 'image');
       if (f.posterKey) set(obj, f.posterKey, '');
       if (f.typeKey && get(obj, f.typeKey) === 'video' && d.shape) set(obj, 'shape', d.shape);
       if (f.typeKey && !get(obj, 'title') && d.name) set(obj, 'title', niceName(d.name));
-      markDirty(); show(); note.textContent = (d.type === 'video' ? 'Video' : 'Image') + ' added from Drive. Keep it shared in Drive, or it disappears from the site.';
-      toast('Added from Google Drive'); f.onChange && f.onChange(d.src);
-    } catch (e) { if (me !== run) return; note.style.color = '#9B1F1C'; note.textContent = e.message; path.value = get(obj, f.key) || ''; }
+      markDirty(); show(); note.textContent = `${d.type === 'video' ? 'Video' : 'Image'} added from ${d.from}. ${d.small ? 'It is quite small, so it may look blurry. ' : ''}${d.from === 'Google Drive' ? 'Keep it shared in Drive, or it disappears from the site.' : 'It stays on that website: if they remove it, it disappears here too.'}`;
+      toast('Added by link. Remember to save.'); if (f.onChange) setTimeout(() => f.onChange(d.src), 1800);
+    } catch (e) { if (me !== run || e.message === 'auth') return; note.style.color = '#9B1F1C'; note.textContent = e.message + (now ? ' The old file is still used.' : ' Nothing was added.'); }
   };
-  path.oninput = () => { if (/(drive|docs)\.google\.com\//i.test(path.value)) return useDrive(path.value.trim()); run++; note.textContent = ''; set(obj, f.key, path.value.trim()); if (f.typeKey) set(obj, f.typeKey, isVideo(path.value) ? 'video' : 'image'); markDirty(); show(); };
+  path.onpaste = () => setTimeout(useLink); path.onchange = useLink; path.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); useLink(); } };
   const box = el('div', { class: 'media' }, thumb, el('div', { class: 'col' }, path, el('div', { class: 'row' },
+    el('button', { type: 'button', class: 'btn sm', onclick: useLink }, svg('a-link'), 'Use link'),
     el('button', { type: 'button', class: 'btn sm', onclick: () => file.click() }, svg('a-up2'), 'Upload'),
     el('button', { type: 'button', class: 'btn sm', onclick: () => openLibrary(src => apply(src, '')) }, svg('a-grid'), 'Choose from library'),
     get(obj, f.key) && f.clearable !== false ? el('button', { type: 'button', class: 'btn sm danger', onclick: () => { apply('', ''); } }, 'Remove') : null), prog, note), file);
@@ -345,12 +183,12 @@ function listEditor(arr, opt) {
       const item = el('div', { class: 'item' + (opt.cardClass ? ' ' + opt.cardClass : '') + (i === openIdx ? ' open' : '') });
       const mini = opt.thumb && opt.thumb(it);
       const head = el('div', { class: 'item-h', onclick: e => { if (e.target.closest('.acts')) return; item.classList.toggle('open'); if (item.classList.contains('open') && !body.childElementCount) body.append(opt.render(it, () => draw(i))); } },
-        mini ? (isVideo(mini) && !driveId(mini) ? el('video', { class: 'mini', src: '/' + mini, muted: true, preload: 'metadata' }) : el('img', { class: 'mini', src: pic(mini), alt: '' })) : null,
+        mini ? (isVideo(mini) && !driveId(mini) ? el('video', { class: 'mini', src: pic(mini), muted: true, preload: 'metadata' }) : el('img', { class: 'mini', src: pic(mini), alt: '' })) : null,
         el('div', { class: 't' }, opt.title(it, i) || '(untitled)', opt.subtitle ? el('small', {}, opt.subtitle(it)) : null),
         el('div', { class: 'acts' },
           el('button', { type: 'button', class: 'btn icon sm', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; markDirty(); draw(); } }, svg('a-up')),
           el('button', { type: 'button', class: 'btn icon sm', title: 'Move down', 'aria-label': 'Move down', disabled: i === arr.length - 1, onclick: () => { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; markDirty(); draw(); } }, svg('a-down')),
-          opt.noDuplicate ? null : el('button', { type: 'button', class: 'btn icon sm', title: 'Duplicate', 'aria-label': 'Duplicate', onclick: () => { const c = clone(it); opt.onDuplicate && opt.onDuplicate(c); arr.splice(i + 1, 0, c); markDirty(); draw(i + 1); } }, svg('a-copy')),
+          opt.noDuplicate ? null : el('button', { type: 'button', class: 'btn icon sm', title: 'Duplicate', 'aria-label': 'Duplicate', onclick: () => { const c = clone(it); delete c._id; delete c.slug; if (typeof c.id === 'number') delete c.id; (c.items || []).forEach(x => { delete x.id; delete x.slug; }); opt.onDuplicate && opt.onDuplicate(c); arr.splice(i + 1, 0, c); markDirty(); draw(i + 1); } }, svg('a-copy')),
           el('button', { type: 'button', class: 'btn icon sm danger', title: 'Delete', 'aria-label': 'Delete', onclick: () => { if (confirm(`Delete "${opt.title(it, i) || 'this item'}"?`)) { arr.splice(i, 1); markDirty(); draw(); } } }, svg('a-trash'))),
         svg('a-down', 'i chev'));
       item.append(head, body);
@@ -365,15 +203,82 @@ function listEditor(arr, opt) {
 /* ---------- portfolio item editor ---------- */
 function workItemFields(it, redraw) {
   return el('div', {}, fields(it, [
-    { key: 'src', label: 'Poster or video', type: 'media', posterKey: 'poster', typeKey: 'type', help: 'Paste a Google Drive link (shared with “Anyone with the link”), or upload a file. Drive videos show a cover and open in a player when clicked.', onChange: redraw },
+    { key: 'src', label: 'Image or video', type: 'media', posterKey: 'poster', typeKey: 'type', help: 'Paste a link (Google Drive shared with “Anyone with the link”, or an image address from any website), or upload a file.', onChange: redraw },
     { key: 'title', label: 'Title (client or project)' }, { key: 'subtitle', label: 'Subtitle' },
     { key: 'tag', label: 'Tag (optional)', placeholder: 'e.g. Spec ad, 3D, Logo' },
     { key: 'shape', label: 'Shape', type: 'select', options: [['auto', 'Auto'], ['vertical', 'Vertical 9:16 (reels)'], ['horizontal', 'Horizontal 16:9'], ['square', 'Square 1:1']] },
     { key: 'size', label: 'Size in grid', type: 'select', options: [['normal', 'Normal'], ['big', 'Big (bento layout)'], ['wide', 'Wide (bento layout)']] },
-    ...(driveId(it.src) ? [{ key: 'type', label: 'This Drive file is', type: 'select', options: [['image', 'An image'], ['video', 'A video']] }] : []),
-  ]), it.type === 'video' ? el('div', { style: 'margin-top:14px' }, fields(it, [{ key: 'poster', label: 'Video cover image', type: 'media', accept: 'image', help: 'Shown before the video plays.' }])) : null);
+    ...(driveId(it.src) ? [{ key: 'type', label: 'This Drive file is', type: 'select', options: [['image', 'An image'], ['video', 'A video']], onChange: redraw }] : []),
+    { key: 'details', label: 'About this project (shown on its own page)', type: 'textarea', rows: 4, placeholder: 'What the client needed, what you made, the tools you used. A few sentences help people and Google.' },
+    { key: 'published', label: 'Show on the website (turn off to keep it as a draft)', type: 'bool', defaultTrue: true, full: true },
+  ]), it.type === 'video' ? el('div', { style: 'margin-top:14px' }, fields(it, [{ key: 'poster', label: 'Video cover image', type: 'media', accept: 'image', help: 'Shown before the video plays.' }])) : null,
+  seoEditor(it));
 }
-const newItem = () => ({ type: 'image', src: '', poster: '', title: '', subtitle: '', tag: '', shape: 'auto', size: 'normal' });
+
+/* ---------- SEO ---------- */
+const siteBase = () => (C.seo.siteUrl || location.origin).replace(/\/+$/, '');
+const sectionOf = it => C.portfolio.sections.find(s => s.items.includes(it)) || { title: '' };
+const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…'; };
+// what the site uses when a field is empty (same rules as server/seo.js)
+function autoSeo(it) {
+  const s = sectionOf(it), who = C.profile.name || C.seo.siteName, name = [it.title, it.subtitle].filter(Boolean).join(' — ') || s.title;
+  return { title: `${name} | ${s.title} by ${who}`, desc: clip(it.details, 155) || clip(`${name}: ${s.title} project by ${who}, ${C.profile.role || ''}.`, 155), alt: `${name} | ${s.title} by ${who}` };
+}
+function snippet(read) { // how the page looks in Google
+  const n = el('div', { class: 'gsnip', 'aria-label': 'Google preview' });
+  n._draw = () => { const v = read(); n.replaceChildren(el('small', {}, v.url), el('b', {}, clip(v.title, 60)), el('p', {}, clip(v.desc, 158))); }; n._draw(); return n;
+}
+const slugify = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\p{M}]+/gu, '-').replace(/^-+|-+$/g, '').normalize('NFC').slice(0, 120);
+function counter(max, read) { const n = el('span', { class: 'help' }); n._draw = () => { const l = read().length; n.textContent = `${l} of about ${max} characters${l > max ? ': Google will cut the end off' : ''}`; n.style.color = l > max ? '#9B1F1C' : ''; }; n._draw(); return n; }
+function seoEditor(it) {
+  const auto = autoSeo(it), box = el('details', { class: 'seo' });
+  const snip = snippet(() => { const a = autoSeo(it); return { url: `${siteBase()}/project/${slugify(it.slug) || slugify([it.title, it.subtitle].filter(Boolean).join(' ')) || 'project'}`, title: it.seoTitle || a.title, desc: it.seoDescription || a.desc }; });
+  const list = el('ul', { class: 'checks' }), draw = () => { snip._draw(); ct._draw(); cd._draw(); drawChecks(list, checkProject(it)); };
+  const ct = counter(60, () => it.seoTitle || autoSeo(it).title), cd = counter(155, () => it.seoDescription || autoSeo(it).desc);
+  const grid = fields(it, [
+    { key: 'keyword', label: 'Main search phrase', placeholder: 'e.g. real estate poster design', help: 'What someone would type in Google to find this. Used for the checks below.' },
+    { key: 'slug', label: 'Page address', placeholder: 'made from the title', help: 'If you change it later, the old address forwards to the new one.' },
+    { key: 'seoTitle', label: 'Google headline', full: true, placeholder: auto.title },
+    { key: 'seoDescription', label: 'Google description', type: 'textarea', rows: 2, placeholder: auto.desc },
+    { key: 'alt', label: 'Describe the image (alt text)', full: true, placeholder: auto.alt, help: 'For Google Images and people who use a screen reader.' },
+    { key: 'ogImage', label: 'Share image (optional)', type: 'media', accept: 'image', help: 'Shown when this page is shared. Empty = the project image.' },
+    { key: 'noindex', label: 'Hide this page from Google', type: 'bool', full: true },
+  ]);
+  grid.children[2].append(ct); grid.children[3].append(cd);
+  box.append(el('summary', {}, 'SEO for this project'), snip, grid, list);
+  box.addEventListener('input', () => setTimeout(draw)); box.addEventListener('change', () => setTimeout(draw)); box.addEventListener('toggle', draw); draw();
+  return box;
+}
+const has = (text, kw) => String(text || '').toLowerCase().includes(String(kw || '').trim().toLowerCase());
+function checkProject(it) { // [level, message]: bad = fix, tip = could be better
+  const a = autoSeo(it), out = [], t = it.seoTitle || a.title, d = it.seoDescription || a.desc;
+  if (!it.src) out.push(['bad', 'No image or video yet']);
+  if (!it.title) out.push(['bad', 'No title']);
+  if (it.type === 'video' && !it.poster && !driveId(it.src)) out.push(['bad', 'The video has no cover image']);
+  if (it.noindex) return [...out, ['tip', 'Hidden from Google']];
+  if (it.seoTitle && it.seoTitle.length > 60) out.push(['tip', 'The Google headline is longer than 60 characters']);
+  if (!it.seoDescription && !it.details) out.push(['tip', 'Write a Google description or a text about the project']);
+  if (d.length > 158 || (it.seoDescription && it.seoDescription.length < 70)) out.push(['tip', 'The Google description works best between 70 and 155 characters']);
+  if (!it.alt) out.push(['tip', 'Describe the image in your own words']);
+  if (!it.keyword) out.push(['tip', 'Add a main search phrase']);
+  else { if (!has(t, it.keyword)) out.push(['tip', 'The Google headline does not contain the main search phrase']); if (!has(d + ' ' + it.details, it.keyword)) out.push(['tip', 'The description does not contain the main search phrase']); }
+  return out;
+}
+function checkSite() {
+  const S = C.seo, out = [], live = C.portfolio.sections.filter(s => s.visible !== false).flatMap(s => s.items.filter(i => i.published !== false));
+  if (S.hideFromGoogle) out.push(['bad', 'The whole website is hidden from Google (see the switch below)']);
+  if (!/^https:\/\/[^/]+\.[^/]+/.test(S.siteUrl || '')) out.push(['bad', 'Set your website address (https://…)']);
+  if (!S.title) out.push(['bad', 'The home page has no Google headline']); else if (S.title.length > 60) out.push(['tip', `The home page headline has ${S.title.length} characters. Up to 60 is best`]);
+  if (!S.description) out.push(['bad', 'The home page has no Google description']); else if (S.description.length > 158 || S.description.length < 70) out.push(['tip', `The home page description has ${S.description.length} characters. 70 to 155 is best`]);
+  if (!S.ogImage) out.push(['tip', 'Choose a share image for LinkedIn, WhatsApp and Facebook']);
+  if (!S.googleVerification) out.push(['tip', 'Not connected to Google Search Console yet (see below)']);
+  const seen = {}; live.forEach(i => { const t = (i.seoTitle || autoSeo(i).title).toLowerCase(); (seen[t] ||= []).push(i); });
+  Object.values(seen).filter(x => x.length > 1).forEach(x => out.push(['tip', `${x.length} projects have the same Google headline: "${x[0].title || 'untitled'}"`]));
+  if (live.length < 5) out.push(['tip', `Only ${live.length} projects are public. Every project is one more page Google can show`]);
+  return out;
+}
+function drawChecks(ul, list) { ul.replaceChildren(...(list.length ? list.map(([l, m]) => el('li', { class: l }, m)) : [el('li', { class: 'good' }, 'Everything looks good')])); return ul; }
+const newItem = () => ({ type: 'image', src: '', poster: '', title: '', subtitle: '', tag: '', shape: 'auto', size: 'normal', published: true, details: '', slug: '', keyword: '', seoTitle: '', seoDescription: '', alt: '', ogImage: '', noindex: false });
 const RESERVED = ['home', 'me', 'portfolio', 'services', 'clients', 'about', 'contact', 'intro', 'drawer', 'crafts', 'jump'];
 const slug = s => (String(s || '').toLowerCase().normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '') || 'section');
 function uniqueId(base, secs, self) { let id = slug(base); if (RESERVED.includes(id)) id = 'work-' + id; let n = 1, out = id; while (secs.some(s => s !== self && s.id === out)) out = id + '-' + (++n); return out; }
@@ -389,35 +294,58 @@ function bulkAdd(arr, draw) {
     }
     btn.lastChild.textContent = 'Upload many at once'; inp.value = ''; toast(`Added ${files.length} file${files.length > 1 ? 's' : ''}. Remember to save.`);
   };
-  const drv = el('button', { type: 'button', class: 'btn sm', onclick: async () => {
-    const text = prompt('Paste one or more Google Drive links (with a space between them):'); if (!text) return;
-    const links = text.split(/[\s,]+/).filter(Boolean); let ok = 0, bad = '';
-    for (const l of links) { drv.lastChild.textContent = `Checking ${ok + 1} of ${links.length}…`; try { const r = await readDrive(l); arr.push({ ...newItem(), type: r.type || 'image', src: r.src, shape: r.type === 'video' && r.shape ? r.shape : 'auto', title: niceName(r.name) }); ok++; } catch (e) { bad = e.message; } }
-    drv.lastChild.textContent = 'Add Drive links'; if (ok) { markDirty(); draw(); }
-    toast(bad ? `${ok} of ${links.length} added. ${bad}` : `Added ${ok} from Drive. Remember to save.`, !!bad);
-  } }, svg('a-plus'), 'Add Drive links');
+  const drv = el('button', { type: 'button', class: 'btn sm fire', onclick: async () => {
+    const text = prompt('Paste one or more image or video links (with a space between them).\nGoogle Drive links and image addresses from any website work.'); if (!text) return;
+    const links = text.split(/\s+/).filter(Boolean); let ok = 0, bad = ''; drv.disabled = true;
+    for (const [i, l] of links.entries()) { drv.lastChild.textContent = `Checking ${i + 1} of ${links.length}…`; try { const r = await readLink(l); arr.push({ ...newItem(), type: r.type || 'image', src: r.src, shape: r.type === 'video' && r.shape ? r.shape : 'auto', title: niceName(r.name || '') }); ok++; } catch (e) { bad = e.message; } }
+    drv.disabled = false; drv.lastChild.textContent = 'Add by link'; if (ok) { markDirty(); draw(ok === 1 ? arr.length - 1 : undefined); }
+    toast(bad ? `${ok} of ${links.length} added. ${bad}` : `Added ${ok} by link. Remember to save.`, !!bad);
+  } }, svg('a-link'), 'Add by link');
   return [drv, btn, inp];
 }
 
 /* ---------- panes ---------- */
 const PANES = {
   site: { title: 'Site & profile', render: () => [
-    box('Google & link previews (SEO)', 'What Google, LinkedIn, WhatsApp and Facebook show for your site. Keep the title under 60 characters and the description under 155.', fields(C.seo, [
-      { key: 'title', label: 'Page title (Google headline)', full: true, help: 'Put your main keyword first, e.g. "Freelance Video Editor & Graphic Designer".' },
-      { key: 'description', label: 'Description (Google snippet)', type: 'textarea', rows: 3 },
-      { key: 'siteUrl', label: 'Website address once it is online', placeholder: 'https://tanjidtheartist.com', help: 'Used for Google, the sitemap and link previews. Leave empty while testing on localhost.' },
-      { key: 'siteName', label: 'Site name', placeholder: 'tanjid the artist' },
-      { key: 'ogImage', label: 'Link preview image (1200 × 630)', type: 'media', accept: 'image', help: 'Shown when the link is shared on LinkedIn, WhatsApp, Facebook or X.' },
-      { key: 'areaServed', label: 'Countries / regions you work with (for Google)', type: 'tags' },
-    ])),
-    box('Brand name in the menu', 'Shown top-left as "tanjid the artist". The middle word is styled in serif.', fields(C.brand, [{ key: 'first', label: 'First word' }, { key: 'mid', label: 'Middle word' }, { key: 'last', label: 'Last word' }, { key: 'cta', label: 'Menu button text' }])),
+    box('Brand name in the menu', 'Shown top-left as "tanjid islam". The second word is styled in red serif.', fields(C.brand, [{ key: 'first', label: 'First word' }, { key: 'mid', label: 'Second word (red serif)' }, { key: 'last', label: 'Third word (optional)' }, { key: 'cta', label: 'Menu button text' }])),
     box('Opening animation', null, fields(C.intro, [{ key: 'enabled', label: 'Show the intro animation', type: 'bool', defaultTrue: true }, { key: 'text', label: 'Welcome text', full: true }])),
     box('Profile', 'Used in the showreel bar, the photo card and About.', fields(C.profile, [{ key: 'name', label: 'Name' }, { key: 'role', label: 'Role' }, { key: 'location', label: 'Location' }, { key: 'status', label: 'Availability', placeholder: 'Available for projects' },
       { key: 'photo', label: 'Main photo', type: 'media', accept: 'image', clearable: false }, { key: 'avatar', label: 'Small avatar', type: 'media', accept: 'image', clearable: false }])),
   ] },
+  seo: { title: 'SEO', render: () => {
+    const S = C.seo, checks = el('ul', { class: 'checks' }), snip = snippet(() => ({ url: siteBase(), title: S.title || C.profile.name, desc: S.description }));
+    const ct = counter(60, () => S.title || ''), cd = counter(155, () => S.description || '');
+    const home = fields(S, [
+      { key: 'title', label: 'Google headline', full: true, help: 'Put the main search phrase first, e.g. "Freelance Video Editor & Graphic Designer".' },
+      { key: 'description', label: 'Google description', type: 'textarea', rows: 3 },
+      { key: 'siteUrl', label: 'Website address', placeholder: 'https://tanjidislam.vercel.app', help: 'Used in the sitemap and link previews. Change it when you get your own domain.' },
+      { key: 'siteName', label: 'Site name', placeholder: 'Tanjid Islam' },
+      { key: 'ogImage', label: 'Share image (1200 × 630)', type: 'media', accept: 'image', help: 'Shown when the link is shared on LinkedIn, WhatsApp, Facebook or X.' },
+      { key: 'areaServed', label: 'Countries / regions you work with', type: 'tags' }]);
+    home.children[0].append(ct); home.children[1].append(cd);
+    const table = el('div', { class: 'list' });
+    const draw = () => {
+      snip._draw(); ct._draw(); cd._draw(); drawChecks(checks, checkSite());
+      table.replaceChildren(...C.portfolio.sections.flatMap(s => s.items.map(it => { const c = checkProject(it), bad = c.filter(x => x[0] === 'bad').length;
+        return el('details', { class: 'item prow' }, el('summary', {}, el('span', { class: 'dot ' + (bad ? 'bad' : c.length ? 'tip' : 'good') }), el('b', {}, it.title || '(untitled)'), el('small', {}, `${s.title}${it.published === false ? ' · draft' : s.visible === false ? ' · hidden section' : ''}`), el('span', { class: 'n' }, c.length ? `${c.length} to improve` : 'Good')), el('div', { class: 'item-b' }, seoEditor(it))); })));
+      if (!table.childElementCount) table.append(el('div', { class: 'empty' }, 'No projects yet.'));
+      table.querySelectorAll('.prow').forEach(d => d.addEventListener('toggle', () => { if (d.open) d.querySelector('.seo').open = true; }));
+    };
+    setTimeout(() => { draw(); });
+    const live = () => { snip._draw(); ct._draw(); cd._draw(); drawChecks(checks, checkSite()); };
+    const wrap = el('div', {},
+      box('SEO check-up', 'What to fix first. Red matters most.', checks),
+      box('Home page in Google', 'This is roughly how your website looks in the search results.', snip, home),
+      box('Projects in Google', 'Every project has its own page. Empty fields are filled in from the title, so nothing is ever blank, but your own words work better.', table),
+      box('Search engines', 'Google Search Console shows what people search for before they visit you. In Search Console choose "HTML tag", then paste the tag here, save, and press Verify.', fields(S, [
+        { key: 'googleVerification', label: 'Google Search Console tag or code', placeholder: '<meta name="google-site-verification" …>' }, { key: 'bingVerification', label: 'Bing Webmaster tag or code (optional)' },
+        { key: 'hideFromGoogle', label: 'Hide the whole website from Google (only while you are working on it)', type: 'bool', full: true }]),
+        el('p', { class: 'sub', style: 'margin:14px 0 0' }, 'Give this sitemap address to Search Console: ', el('a', { href: '/sitemap.xml', target: '_blank' }, siteBase() + '/sitemap.xml'), '. It updates by itself when you save.')));
+    wrap.addEventListener('input', () => setTimeout(live)); wrap.addEventListener('change', () => setTimeout(live)); return [wrap];
+  } },
   hero: { title: 'Hero showreel', render: () => [
     box('Showreel video', 'The full-screen video at the top. Use an MP4 (H.264). Around 1080p and under 30 MB loads well.', fields(C.hero, [
-      { key: 'video', label: 'Video', type: 'media', accept: 'video', posterKey: 'poster', clearable: false, noDrive: true, help: 'This video starts by itself, so it has to be uploaded. Drive links work everywhere else.' }, { key: 'poster', label: 'Cover image', type: 'media', accept: 'image' },
+      { key: 'video', label: 'Video', type: 'media', accept: 'video', posterKey: 'poster', clearable: false, noDrive: true, help: 'This video starts by itself, so Google Drive links do not work here. Use a direct .mp4 link or a file that is part of the website.' }, { key: 'poster', label: 'Cover image', type: 'media', accept: 'image' },
       { key: 'videoMobile', label: 'Lighter video for phones (optional, ~720p)', type: 'media', accept: 'video', noDrive: true, help: 'Phones load this one instead, so the site opens faster on mobile data.' },
       { key: 'autoplay', label: 'Start the showreel automatically when the site opens (muted — visitors can switch the sound on)', type: 'bool', defaultTrue: true, full: true },
       { key: 'label', label: 'Small label (top-left)' }, { key: 'title', label: 'Play button title' }, { key: 'subtitle', label: 'Play button subtitle', full: true }])),
@@ -452,7 +380,7 @@ const PANES = {
               { key: 'visible', label: 'Show this section on the website', type: 'bool', defaultTrue: true },
             ]),
             el('h3', { style: 'margin:22px 0 4px;font-size:15px' }, 'Posters & videos'),
-            el('p', { class: 'sub', style: 'color:var(--ink2);font-size:13.5px;margin:0 0 12px' }, 'Drag a file onto an item, or use "Upload many at once" to add a batch.'),
+            el('p', { class: 'sub', style: 'color:var(--ink2);font-size:13.5px;margin:0 0 12px' }, '"Add by link" takes Google Drive links and image addresses from any website. You can also drag a file onto an item.'),
             listEditor(s.items, { title: it => it.title, subtitle: it => (it.type === 'video' ? 'Video' : 'Image') + (it.subtitle ? ' · ' + it.subtitle : ''), thumb: it => it.type === 'video' ? (it.poster || it.src) : it.src, addLabel: 'Add one item', make: newItem, render: (it, r2) => workItemFields(it, r2), extraButtons: bulkAdd, empty: 'No work yet. Upload posters or videos.' }))
         })),
     ];
@@ -501,10 +429,10 @@ const PANES = {
   settings: { title: 'Settings', render: () => {
     const cur = el('input', { type: 'password', autocomplete: 'current-password' }), nw = el('input', { type: 'password', autocomplete: 'new-password' });
     const list = el('div', { class: 'backups' }, el('div', {}, el('span', {}, 'Loading…')));
-    api('/api/backups').then(b => list.replaceChildren(...(b.length ? b.slice(0, 25).map(x => el('div', {}, el('span', {}, x.label || x.name.replace(/^content-|\.json$/g, '').replace(/T(\d\d)-(\d\d)-(\d\d)-\d+Z/, ' $1:$2:$3 UTC')), el('button', { class: 'btn sm', onclick: async () => { if (!confirm('Replace the current content with this backup? The current version is backed up first.')) return; try { await api('/api/restore', { method: 'POST', body: JSON.stringify({ name: x.name }) }); await load(); toast('Backup restored'); } catch (e) { toast(e.message, true); } } }, 'Restore'))) : [el('div', {}, el('span', {}, 'No backups yet. One is made every time you save.'))]))).catch(() => {});
+    api('/api/backups').then(b => list.replaceChildren(...(b.length ? b.slice(0, 25).map(x => el('div', {}, el('span', {}, new Date(x.label).toLocaleString()), el('button', { class: 'btn sm', onclick: async () => { if (!confirm('Replace the current content with this backup? The current version is backed up first.')) return; try { await api('/api/restore', { method: 'POST', body: JSON.stringify({ name: x.name }) }); await load(); toast('Backup restored'); } catch (e) { toast(e.message, true); } } }, 'Restore'))) : [el('div', {}, el('span', {}, 'No backups yet. One is made every time you save.'))]))).catch(() => {});
     return [
       box('Change password', null, el('div', { class: 'grid' }, el('div', { class: 'f' }, el('label', {}, 'Current password'), cur), el('div', { class: 'f' }, el('label', {}, 'New password'), nw)),
-        el('div', { style: 'margin-top:14px' }, el('button', { class: 'btn', onclick: async () => { try { await api('/api/password', { method: 'POST', body: JSON.stringify({ current: cur.value, password: nw.value }) }); cur.value = nw.value = ''; toast('Password changed'); } catch (e) { toast(e.message, true); } } }, 'Change password'))),
+        el('div', { style: 'margin-top:14px' }, el('button', { class: 'btn', onclick: async () => { try { const r = await api('/api/password', { method: 'POST', body: JSON.stringify({ current: cur.value, password: nw.value }) }); token = r.token; localStorage.setItem('ti_token', token); cur.value = nw.value = ''; toast('Password changed'); } catch (e) { toast(e.message, true); } } }, 'Change password'))),
       box('Backups', 'Every save keeps the previous version.', list),
       box('Export / import', 'Download all content as a file, or load one back.', el('div', { class: 'list-foot' },
         el('button', { class: 'btn sm', onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(C, null, 2)], { type: 'application/json' })), download: 'content.json' }); a.click(); } }, 'Download content.json'),
@@ -526,7 +454,7 @@ async function drawLibrary() {
   const used = usedAssets().filter(p => !p.startsWith('uploads/'));
   const card = (p, del) => el('figure', {}, el('div', { class: 'pv', title: 'Use this file', onclick: () => { libPick && libPick(p); $('#libDlg').close(); } }, isVideo(p) ? el('video', { src: '/' + p, muted: true, preload: 'metadata' }) : el('img', { src: '/' + p, alt: '', loading: 'lazy' })),
     el('figcaption', {}, el('span', { title: p }, p.split('/').pop()), del ? el('button', { class: 'btn icon sm danger', 'aria-label': 'Delete file', onclick: async () => { if (usedAssets().includes(p) && !confirm('This file is used on the site. Delete it anyway?')) return; if (!del || !confirm('Delete ' + p + ' from the server?')) return; try { await api('/api/upload?path=' + encodeURIComponent(p), { method: 'DELETE' }); drawLibrary(); toast('Deleted'); } catch (e) { toast(e.message, true); } } }, svg('a-trash')) : null));
-  lib.replaceChildren(el('h4', {}, 'Your uploads'), ...(ups.length ? ups.map(u => card(u.path, true)) : [el('div', { class: 'empty', style: 'grid-column:1/-1' }, 'No uploads yet.')]), el('h4', {}, 'Files already on the site'), ...used.map(p => card(p, false)));
+  lib.replaceChildren(el('h4', {}, 'Your uploads'), ...(ups.length ? ups.map(u => card(u.path, u.deletable)) : [el('div', { class: 'empty', style: 'grid-column:1/-1' }, 'No uploads yet.')]), el('h4', {}, 'Files already on the site'), ...used.map(p => card(p, false)));
 }
 $('#libClose').onclick = () => $('#libDlg').close();
 $('#libUpload').onchange = async e => { for (const f of e.target.files) { try { await uploadWithPoster(f); } catch (er) { toast(er.message, true); } } e.target.value = ''; drawLibrary(); toast('Uploaded'); };
@@ -540,26 +468,38 @@ function ensureShape() {
   C.portfolio.sections.forEach(s => { s.items ||= []; s.tools ||= []; if (!s.id) s.id = uniqueId(s.title, C.portfolio.sections, s); });
 }
 async function load() { C = await api('/api/content'); ensureShape(); markClean(); renderTabs(); renderPane(); }
+const skip = (k, v) => k === '_id' || k === 'slug' || (k === 'id' && typeof v === 'number') ? undefined : v;
 $('#save').onclick = async () => {
   const ids = new Set(); for (const s of C.portfolio.sections) { if (!s.id || ids.has(s.id) || RESERVED.includes(s.id)) s.id = uniqueId(s.title, C.portfolio.sections, s); ids.add(s.id); }
   $('#save').disabled = true; $('#save').textContent = 'Saving…';
-  try { await api('/api/content', { method: 'PUT', body: JSON.stringify(C) }); markClean(); toast(online ? 'Saved. The live site updates in about a minute.' : 'Saved on this computer.'); } catch (e) { if (e.message !== 'auth') toast(e.message, true); $('#save').disabled = false; }
+  const sent = JSON.stringify(C), secs = [...C.portfolio.sections], items = secs.map(s => [...s.items]);
+  try {
+    const r = await api('/api/content', { method: 'PUT', body: sent });
+    r.sections.forEach((x, i) => { secs[i]._id = x._id; x.items.forEach((y, k) => Object.assign(items[i][k], y)); }); // new projects get their number and page address
+    if (JSON.stringify(C, skip) === JSON.stringify(JSON.parse(sent), skip)) markClean(); else markDirty(); // something was typed while saving
+    toast('Saved. The website shows it within a few seconds.');
+  } catch (e) { if (e.message !== 'auth') toast(e.message, true); $('#save').disabled = false; }
   $('#save').textContent = 'Save changes';
 };
 addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); if (dirty) $('#save').click(); } });
 $('#menuToggle').onclick = () => $('#side').classList.toggle('open');
-$('#logout').onclick = async () => { if (dirty && !confirm('You have unsaved changes. Log out anyway?')) return; await api('/api/logout', { method: 'POST' }).catch(() => {}); token = ''; localStorage.removeItem('tta_token'); dirty = false; showLogin(); };
+$('#logout').onclick = async () => { if (dirty && !confirm('You have unsaved changes. Log out anyway?')) return; await api('/api/logout', { method: 'POST' }).catch(() => {}); token = ''; localStorage.removeItem('ti_token'); dirty = false; showLogin(); };
 
 /* ---------- login ---------- */
 let setupMode = false;
 function showLogin(msg) { $('#app').classList.remove('on'); $('#login').hidden = false; $('#loginMsg').textContent = msg || ''; $('#pw').focus(); }
 async function start() {
-  let st; try { st = await fetch('/api/status', { headers: token ? { Authorization: 'Bearer ' + token } : {} }).then(r => r.json()); } catch { $('#login').hidden = false; $('#loginMsg').textContent = 'Cannot reach the server. Start it with "node server.js" and open http://localhost:8000/admin.'; return; }
-  if (st.readOnly) { $('#login').hidden = false; $('#loginForm').innerHTML = '<h1>tanjid <em>the</em> artist</h1><p>Online editing is not switched on yet. In Vercel, open Settings → Environment Variables and add: <b>' + (st.missing || []).join('</b> and <b>') + '</b>. Then redeploy and reload this page.</p><p>ADMIN_PASSWORD needs at least 10 characters.</p><a class="btn fire" href="/">Open the website</a>'; return; }
-  online = st.online ? st : null;
+  let st; try { st = await fetch('/api/status', { headers: token ? { Authorization: 'Bearer ' + token } : {} }).then(r => r.json()); } catch { $('#login').hidden = false; $('#loginMsg').textContent = 'Cannot reach the server. Start it with "npm start" and open http://localhost:8000/admin.'; return; }
+  if (st.setup) {
+    const say = { database: ['Connect the database', 'The admin panel needs a MySQL database. Add DB_HOST, DB_NAME, DB_USER and DB_PASSWORD (or DATABASE_URL) in the .env file on your computer, or in the Environment Variables of your hosting. Then restart or redeploy.'],
+      'database-error': ['The database does not answer', 'Reason: ' + (st.reason || 'unknown') + '. The website keeps showing the last known content.'],
+      password: ['Set an admin password', 'Add ADMIN_PASSWORD (10 or more characters) to the Environment Variables of your hosting, then restart or redeploy.'], 'password-short': ['Longer password needed', 'ADMIN_PASSWORD needs at least 10 characters. Change it, then restart or redeploy.'] }[st.setup];
+    $('#loginForm').replaceChildren(el('h1', {}, say[0]), el('p', {}, say[1]), el('a', { class: 'btn fire', href: '/admin' }, 'Try again')); $('#login').hidden = false; return;
+  }
+  limits = st;
   if (st.authed) { $('#login').hidden = true; $('#app').classList.add('on'); return load(); }
   setupMode = !st.hasPassword;
-  $('#loginHint').textContent = setupMode ? 'Welcome! Choose a password for your admin panel (at least 6 characters).' : 'Log in to edit your website.';
+  $('#loginHint').textContent = setupMode ? 'Welcome! Choose a password for your admin panel (at least 10 characters).' : 'Log in to edit your website.';
   $('#pw2Wrap').hidden = !setupMode; $('#loginBtn').textContent = setupMode ? 'Set password & open admin' : 'Log in';
   $('#pw').autocomplete = setupMode ? 'new-password' : 'current-password';
   showLogin();
@@ -567,11 +507,8 @@ async function start() {
 $('#loginForm').onsubmit = async e => {
   e.preventDefault(); const pw = $('#pw').value;
   if (setupMode && pw !== $('#pw2').value) { $('#loginMsg').textContent = 'The two passwords are different.'; return; }
-  try { const r = await api(setupMode ? '/api/setup' : '/api/login', { method: 'POST', body: JSON.stringify({ password: pw }) }); token = r.token; localStorage.setItem('tta_token', token); $('#pw').value = $('#pw2').value = ''; $('#login').hidden = true; $('#app').classList.add('on'); await load(); }
+  try { const r = await api(setupMode ? '/api/setup' : '/api/login', { method: 'POST', body: JSON.stringify({ password: pw }) }); token = r.token; localStorage.setItem('ti_token', token); $('#pw').value = $('#pw2').value = ''; $('#login').hidden = true; $('#app').classList.add('on'); await load(); }
   catch (er) { $('#loginMsg').textContent = er.message; }
 };
 start();
 })();
-</script>
-</body>
-</html>

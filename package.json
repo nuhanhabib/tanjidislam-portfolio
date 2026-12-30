@@ -1,1 +1,19 @@
-{ "name": "tanjidtheartist", "version": "1.0.0", "private": true, "description": "tanjidtheartist portfolio website with admin panel", "scripts": { "start": "node server.js" }, "engines": { "node": ">=18" } }
+{
+  "name": "tanjid-islam-portfolio",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Tanjid Islam portfolio: client website, admin panel, MySQL database (Sequelize)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "setup": "node scripts/setup-db.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "mysql2": "^3.27.0",
+    "sequelize": "^6.37.8"
+  }
+}

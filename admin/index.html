@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin — Tanjid Islam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600..800&family=Manrope:wght@400..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="a-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="a-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="a-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></g></symbol>
+    <symbol id="a-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="a-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="a-up2" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="a-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></g></symbol>
+    <symbol id="a-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+    <symbol id="a-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="a-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="a-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- LOGIN -->
+<section id="login" hidden>
+  <form class="login-card" id="loginForm">
+    <h1>tanjid <em>islam</em></h1>
+    <p id="loginHint">Log in to edit your website.</p>
+    <div class="f"><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" required></div>
+    <div class="f" id="pw2Wrap" hidden style="margin-top:12px"><label for="pw2">Repeat password</label><input type="password" id="pw2" autocomplete="new-password"></div>
+    <button class="btn fire" type="submit" id="loginBtn">Log in</button>
+    <div class="msg" id="loginMsg" role="alert"></div>
+  </form>
+</section>
+
+<!-- APP -->
+<div id="app">
+  <aside id="side">
+    <div class="logo">tanjid<em>islam</em><small>Website admin</small></div>
+    <nav id="tabs" aria-label="Sections"></nav>
+    <div class="sp"></div>
+    <a class="btn sm" href="/" target="_blank" rel="noopener"><svg class="i"><use href="#a-eye"/></svg>Open website</a>
+    <button class="btn sm" id="logout">Log out</button>
+  </aside>
+  <main>
+    <div class="top">
+      <button class="btn icon menu-toggle" id="menuToggle" aria-label="Open sections"><svg class="i"><use href="#a-menu"/></svg></button>
+      <h2 id="paneTitle"></h2>
+      <span class="state" id="state" role="status">All changes saved</span>
+      <a class="btn ghost hide-sm" href="/" target="_blank" rel="noopener"><svg class="i"><use href="#a-eye"/></svg>View site</a>
+      <button class="btn fire" id="save" disabled>Save changes</button>
+    </div>
+    <div class="pane" id="pane"></div>
+  </main>
+</div>
+
+<dialog id="libDlg">
+  <div class="dlg-h"><h3>Media library</h3><label class="btn sm"><svg class="i"><use href="#a-up2"/></svg>Upload<input type="file" id="libUpload" accept="image/*,video/*" multiple hidden></label><button class="btn icon" id="libClose" aria-label="Close"><svg class="i"><use href="#a-x"/></svg></button></div>
+  <div class="lib" id="lib"></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/admin/admin.js"></script>
+</body>
+</html>

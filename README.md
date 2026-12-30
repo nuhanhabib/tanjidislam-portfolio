@@ -1,45 +1,42 @@
-# tanjidtheartist: website + admin panel
+# Tanjid Islam: portfolio website + admin panel
 
-## Start
-Double-click `start-website.command` (Mac), or in Terminal:
+| Folder | What it is |
+| --- | --- |
+| `client/` | The public website visitors see (`public/` files, `templates/` page layouts) |
+| `admin/` | The admin panel, opened at `/admin` |
+| `server/` | Shared by both: MySQL tables (Sequelize), login, saving, SEO |
+| `data/content.json` | Starting content. Copied into MySQL once, the first time. After that MySQL is used |
 
-    cd this-folder
-    node server.js
+## Start on your computer
+You need [Node.js](https://nodejs.org) 18 or newer and a running MySQL (XAMPP, MySQL Workbench, …).
+
+On Windows, double-click `start-website.bat`. Or in a terminal:
+
+    npm install
+    copy .env.example .env      (Mac/Linux: cp .env.example .env)
+    (fill in your MySQL user and password in .env)
+    npm run setup               (creates the database, tables and first content)
+    npm start
 
 - Website: http://localhost:8000
-- Admin:   http://localhost:8000/admin  (the first time, you choose a password)
+- Admin: http://localhost:8000/admin (the first time, you choose a password)
 
-Needs Node.js 18 or newer (https://nodejs.org). No `npm install` needed.
+## Put it online with Vercel
+1. Get an online MySQL database. MySQL on your own computer cannot be reached by Vercel.
+2. Import this repository in Vercel. Framework preset: **Other**. Leave the build settings empty.
+3. In Settings → Environment Variables add `DATABASE_URL` (`mysql://user:password@host:3306/name`), `DB_SSL` = `true`
+   and `ADMIN_PASSWORD` (10+ characters). If your database gives you a CA certificate, paste it in `DB_SSL_CA`. Then redeploy.
 
-## What you can edit in the admin
-Every text, photo, video, section, client logo, service, the About bio and timeline,
-contact details, social links (YouTube included) and the footer logo and links.
-Portfolio sections can be added, renamed, reordered, hidden or deleted, and each one
-takes posters (images) and videos. Click **Save changes** (or Cmd+S) to update the site.
+Tables and first content are created by themselves. Without a database the website still shows `data/content.json`, but the admin is locked.
+Any host that runs Node also works: `npm install`, set the same variables, `npm start`.
 
-## Where things live
-- `data/content.json`: all site content (the admin writes this)
-- `data/backups/`: a copy of the previous content every time you save (last 40 kept)
-- `public/uploads/`: files you upload from the admin
-- `public/`: the website itself (index.html, site.js, admin.html, media)
+## Images
+Paste a link in the admin: a Google Drive file shared with "Anyone with the link", or an image address (https) from any website.
+Uploaded files up to 4 MB are stored in MySQL. Bigger videos: use a Drive link.
+
+## SEO
+Every project has its own page at `/project/…`, with its own headline, description, image text and share image.
+The admin's SEO tab has a check-up, the home page settings, all projects, and Google Search Console. `/sitemap.xml` and `/robots.txt` update by themselves.
 
 ## Forgot the password?
-Delete `data/admin.json` and open /admin again to set a new one.
-
-## Putting it online
-Any host that runs Node works (Render, Railway, a VPS). Upload the whole folder, run
-`node server.js`, set `PORT` if the host asks, and optionally `ADMIN_PASSWORD`.
-Keep `data/` and `public/uploads/` on persistent storage so edits survive restarts.
-
-
-## Put it online with GitHub + Vercel
-The folder is ready for Vercel as it is (`vercel.json` and `api/index.js` are included).
-1. Put the whole folder in a GitHub repository. GitHub Desktop is easiest: it skips the private files listed in `.gitignore`
-   (your admin password file and the backups). If you upload through github.com instead, do not upload `data/admin.json` or `data/backups/`.
-2. In Vercel, import the repository. Framework preset: **Other**. Leave the build settings empty and deploy.
-3. To edit from https://your-site/admin, add two Environment Variables in Vercel, then redeploy:
-   `ADMIN_PASSWORD` (10+ characters) and `GITHUB_TOKEN` (fine-grained token, only this repository, Contents: Read and write).
-   Every save becomes a commit and the site updates in about a minute. Uploads are limited to 4 MB online.
-4. When you have a domain, put it in Admin → Site & profile → Website address and push again.
-
-`templates/index.html` is the page layout. Text and media come from `data/content.json`.
+Online: change `ADMIN_PASSWORD` and redeploy. On your computer: put `ADMIN_PASSWORD=…` in `.env` and restart.

@@ -1,6 +1,10 @@
 # private / local-only
+.env
+.env.*
+!.env.example
 data/admin.json
 data/backups/
 node_modules/
+.vercel/
 .DS_Store
 *.part

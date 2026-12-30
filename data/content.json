@@ -2,7 +2,7 @@
   "seo": {
     "title": "Tanjid Islam — Freelance Video Editor & Graphic Designer",
     "description": "Freelance video editor & graphic designer for brands in the US, UK, Europe, Australia and the Middle East. Reels, Shorts, motion graphics & brand design.",
-    "siteName": "tanjid the artist",
+    "siteName": "Tanjid Islam",
     "siteUrl": "https://tanjidislam.vercel.app",
     "ogImage": "og-image.jpg",
     "areaServed": [
@@ -19,8 +19,8 @@
   },
   "brand": {
     "first": "tanjid",
-    "mid": "the",
-    "last": "artist",
+    "mid": "islam",
+    "last": "",
     "cta": "Start a project"
   },
   "intro": {
@@ -484,7 +484,7 @@
   "footer": {
     "logo": "",
     "giantText": "Tanjid Islam",
-    "copyright": "© 2026 tanjidtheartist",
+    "copyright": "© 2026 Tanjid Islam",
     "tagline": "Made in Dhaka",
     "showSocials": true,
     "links": [

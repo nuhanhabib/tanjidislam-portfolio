@@ -1,4 +1,4 @@
-/* tanjidtheartist — "Message Tanjid" mascot button, pill and greeting bubble; all open WhatsApp directly. */
+/* Tanjid Islam — "Message Tanjid" mascot button, pill and greeting bubble; all open WhatsApp directly. */
 (() => {
 const d = document;
 const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
