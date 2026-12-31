@@ -225,24 +225,48 @@ function init(C) {
       else {
         box.classList.add('anim');
         const see = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; see.disconnect(); box.classList.add('seen'); setTimeout(() => { go = true; wake(); }, 950); }, {threshold: .2});
-        see.observe(photo);
+        see.observe(photo); see.observe(box.querySelector('.abx-text')); // on phones the text comes first
         addEventListener('scroll', wake, {passive: true});
       }
     }
   }
 
-  // client logos pop in one after another, each once it has scrolled into view
-  const lg = document.getElementById('logos');
-  if (lg && !reduce && 'IntersectionObserver' in window) {
-    lg.classList.add('pop');
-    const queue = []; let timer = 0;
-    const next = () => { const c = queue.shift(); if (c) { c.classList.add('on'); timer = setTimeout(next, 110); } else timer = 0; };
-    const lio = new IntersectionObserver(es => {
-      es.forEach(e => { if (e.isIntersecting) { lio.unobserve(e.target); queue.push(e.target); } });
-      if (!timer) next();
-    }, { threshold: .35, rootMargin: '0px 0px -6% 0px' });
-    [...lg.children].forEach(c => lio.observe(c));
-  }
+  // logos: wide and tall ones get the same visual weight, always inside their white plate
+  const fitLogo = im => { const go = () => { const r = im.naturalWidth / im.naturalHeight, p = im.parentElement, cs = getComputedStyle(p); if (!r || !p.clientWidth) return;
+      const W = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = p.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const w = Math.min(W, H * r, Math.sqrt(W * H * .58 * r)); im.style.width = w + 'px'; im.style.height = w / r + 'px'; };
+    im.complete && im.naturalWidth ? go() : im.addEventListener('load', go, {once: true}); };
+  const fitLogos = () => d.querySelectorAll('.lg-box img,.rv-logo img').forEach(fitLogo);
+
+  // sliding rows: right to left without a visible end. Waits under the mouse, can be dragged or swiped
+  d.querySelectorAll('[data-marquee]').forEach(box => {
+    const track = box.firstElementChild, items = [...track.children], speed = +box.dataset.marquee || 50;
+    if (!items.length || reduce) { box.classList.add('still'); box.tabIndex = 0; return; }
+    let W = 0, x = 0, prev = 0, seen = false, over = false, focus = false, running = false, drag = null, moved = false;
+    const build = () => {
+      while (track.children.length > items.length) track.lastChild.remove();
+      const one = track.scrollWidth, sets = Math.max(1, Math.ceil(box.clientWidth / one)) ;
+      for (let i = 0; i < sets; i++) items.forEach(it => { const c = it.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.querySelectorAll('a').forEach(a => a.tabIndex = -1); track.appendChild(c); });
+      W = track.children[items.length].offsetLeft - items[0].offsetLeft; put(); fitLogos();
+    };
+    const put = () => { if (W) x = ((x % W) - W) % W; track.style.transform = `translate3d(${x}px,0,0)`; };
+    const free = () => seen && !d.hidden && !over && !focus && !drag;
+    const step = ts => { const dt = Math.min(250, ts - prev) / 1000; prev = ts; if (!free()) { running = false; return; } x -= speed * dt; put(); requestAnimationFrame(step); };
+    const wake = () => { if (!running && free()) { running = true; prev = performance.now(); requestAnimationFrame(step); } };
+    build(); let bw = box.clientWidth; new ResizeObserver(() => { if (box.clientWidth !== bw) { bw = box.clientWidth; build(); } }).observe(box);
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(build);
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(box);
+    d.addEventListener('visibilitychange', wake);
+    box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') over = true; }); box.addEventListener('pointerleave', () => { over = false; wake(); });
+    box.addEventListener('focusin', e => { const li = e.target.closest('li'); if (!li || !e.target.matches(':focus-visible')) return; focus = true; box.scrollLeft = 0; const r = li.getBoundingClientRect(); if (r.left < 40 || r.right > innerWidth - 40) { x -= r.left - (innerWidth - r.width) / 2; put(); } });
+    box.addEventListener('focusout', () => { focus = false; wake(); });
+    box.addEventListener('pointerdown', e => { if (e.button) return; drag = {at: e.clientX, x}; moved = false; });
+    addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.at; if (Math.abs(dx) > 6) moved = true; if (moved) { x = drag.x + dx; put(); } });
+    ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => { if (drag) { drag = null; wake(); } }));
+    box.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    box.addEventListener('dragstart', e => e.preventDefault());
+  });
+  fitLogos();
 
   // active nav, jump bar, WhatsApp button
   function spy(sel) { const links = [...d.querySelectorAll(sel)], secs = links.map(a => d.querySelector(a.getAttribute('href')));
@@ -266,6 +290,12 @@ function init(C) {
     d.querySelectorAll('.btn-fire').forEach(btn => { btn.addEventListener('mousemove', e => { const r = btn.getBoundingClientRect(); btn.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .2}px,${(e.clientY - r.top - r.height / 2) * .3}px)`; }); btn.addEventListener('mouseleave', () => btn.style.transform = ''); });
   }
 
+  // light / dark
+  d.querySelectorAll('[data-theme-btn]').forEach(btn => {
+    const name = () => btn.setAttribute('aria-label', root.dataset.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'); name();
+    btn.addEventListener('click', () => { const t = root.dataset.theme === 'dark' ? 'light' : 'dark'; root.dataset.theme = t; d.querySelector('meta[name=color-scheme]').content = t; try { localStorage.setItem('ti-theme', t); } catch {} name(); });
+  });
+
   // dropdown menu
   const mb = $('menuBtn'), dr = $('drawer');
   function toggle(o) { dr.classList.toggle('open', o); mb.setAttribute('aria-expanded', o); mb.setAttribute('aria-label', o ? 'Close menu' : 'Open menu'); mb.innerHTML = `<svg class="i"><use href="#i-${o ? 'x' : 'menu'}"/></svg>`; if (o) dr.querySelector('a').focus({preventScroll: true}); }
@@ -274,15 +304,39 @@ function init(C) {
   d.addEventListener('click', e => { if (dr.classList.contains('open') && !dr.contains(e.target)) toggle(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && dr.classList.contains('open')) { toggle(false); mb.focus(); } });
 
-  // contact form → opens the visitor's email app with the message filled in
-  $('form').onsubmit = e => { e.preventDefault(); let ok = true;
-    [['fn', v => v.trim().length > 1], ['fe', v => /^\S+@\S+\.\S+$/.test(v)]].forEach(([id, t]) => { const el = $(id), good = t(el.value); el.closest('.f').classList.toggle('bad', !good); el.setAttribute('aria-invalid', !good); if (!good && ok) { el.focus(); ok = false; } });
+  // Buy me a coffee: show the ways to pay, copy a number
+  { const cf = $('coffee'), go = cf.querySelector('.cf-btn'), box = cf.querySelector('.cf-ways');
+    if (go) go.onclick = () => { box.hidden = !box.hidden; go.setAttribute('aria-expanded', !box.hidden); };
+    cf.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
+      let ok = true; try { await navigator.clipboard.writeText(btn.dataset.copy); } catch { const r = d.createRange(); r.selectNodeContents(btn.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { ok = d.execCommand('copy'); } catch { ok = false; } }
+      btn.textContent = ok ? 'Copied' : 'Press Ctrl+C'; setTimeout(() => { btn.textContent = 'Copy'; }, 2200);
+    })); }
+  $('donebtn').onclick = () => { $('done').hidden = true; $('form').hidden = false; $('fn').focus({preventScroll: true}); };
+  // contact form → our own server, which emails it to the owner
+  $('form').onsubmit = async e => { e.preventDefault(); let ok = true; const f = e.target, btn = f.querySelector('button[type=submit]'), say = $('sent'); if (btn.disabled) return;
+    [['fn', v => v.trim().length > 1], ['fe', v => /^\S+@\S+\.\S+$/.test(v.trim())]].forEach(([id, t]) => { const el = $(id), good = t(el.value); el.closest('.f').classList.toggle('bad', !good); el.setAttribute('aria-invalid', !good); if (!good && ok) { el.focus(); ok = false; } });
     if (!ok) return;
-    const f = e.target, needs = [...f.querySelectorAll('input[name=need]:checked')].map(i => i.value).join(', ');
-    const body = `Name: ${$('fn').value}\nEmail: ${$('fe').value}\nNeeds: ${needs}\nBudget: ${$('fb').value}\n\n${$('fm').value}`;
-    const to = (C.contact || {}).email;
-    $('sent').style.display = 'block';
-    if (to) location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('New project inquiry from ' + $('fn').value)}&body=${encodeURIComponent(body)}`;
+    const needs = [...f.querySelectorAll('input[name=need]:checked')].map(i => i.value), name = $('fn').value.trim(), label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Sending…'; say.style.display = 'none';
+    const mail = $('fe').value.trim(), message = $('fm').value, trap = $('fw').value, key = String((C.contact || {}).web3key || '').trim();
+    let delivered = false;
+    if (key && !trap) try { // Web3Forms only accepts messages straight from the visitor's browser
+      const r = await fetch('https://api.web3forms.com/submit', {method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined, headers: {'Content-Type': 'application/json', Accept: 'application/json'},
+        body: JSON.stringify({access_key: key, subject: 'New project message from ' + name, from_name: ((C.seo || {}).siteName || 'Website') + ' website', name, email: mail, needs: needs.join(', ') || '-', message: message || '(no message)'})});
+      delivered = r.ok && (await r.json()).success === true;
+    } catch {}
+    try {
+      try {
+        const r = await fetch('/api/contact', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, email: mail, needs, message, website: trap, delivered})});
+        const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '');
+      } catch (err) { if (!delivered) throw err; } // it already reached the inbox
+      $('donetext').textContent = `Thanks, ${name.split(/\s+/)[0]}. Your message is on its way to me and I'll reply to ${mail}.`;
+      f.reset(); f.hidden = true; $('done').hidden = false; $('done').focus({preventScroll: true});
+    } catch (err) { // keep what they wrote and offer another way
+      const to = (C.contact || {}).email; say.className = 'sent no'; say.textContent = (err instanceof TypeError || !err.message ? 'Your message could not be sent.' : err.message) + ' ';
+      if (to) { const a = d.createElement('a'); a.textContent = 'Email me instead'; a.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('New project message from ' + name)}&body=${encodeURIComponent(`Needs: ${needs.join(', ')}\n\n${$('fm').value}`)}`; say.appendChild(a); }
+    }
+    say.style.display = 'block'; btn.disabled = false; btn.textContent = label;
   };
 }
 

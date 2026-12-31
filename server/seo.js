@@ -6,6 +6,7 @@ const core = require('../client/public/render-core.js');
 const TPL = path.join(__dirname, '..', 'client', 'templates');
 const escA = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const escT = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const theme = C => ['light', 'dark', 'auto'].includes((C.brand || {}).theme) ? C.brand.theme : 'light';
 const siteName = C => (C.seo || {}).siteName || (C.profile || {}).name || 'Tanjid Islam';
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…'; };
 const projectUrl = (base, it) => `${base}/project/${encodeURIComponent(it.slug)}`;
@@ -84,6 +85,7 @@ async function renderHome(C, req) {
     }
     return h.slice(0, m.index) + open + h.slice(m.index + m[0].length);
   });
+  html = html.replace('data-theme="light"', `data-theme="${theme(C)}"`);
   if ((C.intro || {}).enabled === false) html = html.replace('<body class="locked">', '<body>');
   html = html.split('<div data-socials></div>').join(`<div data-socials>${p.h.__socials || ''}</div>`);
   html = html.replace(/(<a [^>]*id="cta2"[^>]*>[\s\S]*?<span>)(<\/span>)/, `$1${escT(p.h.__cta2)}$2`);
@@ -102,12 +104,12 @@ async function renderProject(C, slug, req) {
   const { it, s } = list[at], base = siteUrl(C, req), url = projectUrl(base, it), P = C.profile || {}, B = C.brand || {}, E = core.E;
   const { name, title, desc, alt } = projectSeo(C, it, s);
   const local = v => core.driveId(v) ? core.M(v, 1600) : /^https?:\/\//i.test(v) ? core.U(v) : '/' + String(v || '').replace(/^\.?\//, '');
-  const cover = it.type === 'video' ? it.poster || (core.driveId(it.src) ? it.src : '') : it.src;
-  const share = abs(base, it.ogImage || cover || (C.seo || {}).ogImage || 'og-image.jpg'), gid = core.driveId(it.src);
+  const cover = core.cover(it);
+  const share = abs(base, it.ogImage || cover || (C.seo || {}).ogImage || 'og-image.jpg'), gid = core.driveId(it.src), yid = core.ytId(it.src), out = core.U(it.link) || (yid ? core.U(it.src) : '');
   const person = { '@type': 'Person', '@id': base + '/#person', name: P.name, url: base + '/' };
   const when = it.updatedAt ? new Date(it.updatedAt).toISOString() : undefined;
   const work = it.type === 'video'
-    ? { '@type': 'VideoObject', name, description: desc, thumbnailUrl: share, uploadDate: when, ...(gid ? { embedUrl: `https://drive.google.com/file/d/${gid}/preview` } : { contentUrl: abs(base, it.src) }) }
+    ? { '@type': 'VideoObject', name, description: desc, thumbnailUrl: share, uploadDate: when, ...(yid ? { embedUrl: `https://www.youtube.com/embed/${yid}` } : gid ? { embedUrl: `https://drive.google.com/file/d/${gid}/preview` } : { contentUrl: abs(base, it.src) }) }
     : { '@type': 'ImageObject', name, description: desc, contentUrl: abs(base, it.src), creditText: P.name, copyrightNotice: P.name };
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': [
     { '@type': 'CreativeWork', '@id': url + '#work', name, description: desc, url, image: share, genre: s.title, keywords: [it.keyword, it.tag].filter(Boolean).join(', ') || undefined, dateModified: when, creator: person, associatedMedia: { ...work, creator: person } },
@@ -117,13 +119,14 @@ async function renderProject(C, slug, req) {
     `<meta property="og:url" content="${escA(url)}">`, `<meta property="og:image" content="${escA(share)}">`, `<meta property="og:image:alt" content="${escA(alt)}">`, `<meta name="twitter:card" content="summary_large_image">`, `<script type="application/ld+json">${ld}</script>`].join('\n');
   const ratio = { vertical: '9/16', horizontal: '16/9', square: '1/1' }[it.shape] || '16/9';
   const media = it.type !== 'video' ? `<img src="${E(local(it.src))}" alt="${E(alt)}" fetchpriority="high">`
+    : yid ? `<iframe src="https://www.youtube-nocookie.com/embed/${E(yid)}" title="${E(name)}" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="aspect-ratio:${ratio}" class="${E(it.shape)}"></iframe>`
     : gid ? `<iframe src="https://drive.google.com/file/d/${E(gid)}/preview" title="${E(name)}" allow="autoplay; fullscreen" allowfullscreen style="aspect-ratio:${ratio}" class="${E(it.shape)}"></iframe>`
     : `<video src="${E(local(it.src))}"${cover ? ` poster="${E(local(cover))}"` : ''} controls playsinline preload="metadata" aria-label="${E(alt)}"></video>`;
   const more = [...list.slice(at + 1), ...list.slice(0, at)].sort((a, b) => (b.s === s) - (a.s === s)).slice(0, 3).map(({ it: o, s: os }) => {
-    const c = o.type === 'video' ? o.poster || (core.driveId(o.src) ? o.src : '') : o.src, n = projectSeo(C, o, os);
+    const c = core.cover(o), n = projectSeo(C, o, os);
     return `<a href="/project/${encodeURIComponent(o.slug)}">${c ? `<img src="${E(local(c))}" alt="${E(n.alt)}" loading="lazy">` : ''}<b>${E(o.title || os.title)}</b><small>${E(o.subtitle || os.title)}</small></a>`; }).join('');
   const wa = String((C.contact || {}).whatsapp || '').replace(/\D/g, '');
-  const fill = { head, brand: `${E(B.first)}<i>${E(B.mid)}</i>${E(B.last)}`, brandlabel: E(siteName(C)), section: E(s.title), sectionurl: '/#' + encodeURIComponent(s.id), title: E(it.title || name), subtitle: E(it.subtitle), media,
+  const fill = { head, theme: theme(C), brand: `${E(B.first)}<i>${E(B.mid)}</i>${E(B.last)}`, brandlabel: E(siteName(C)), section: E(s.title), sectionurl: '/#' + encodeURIComponent(s.id), title: E(it.title || name), watch: out ? `<p class="go"><a class="btn" href="${E(out)}" target="_blank" rel="noopener">${core.ytId(out) ? 'Watch on YouTube' : 'Open the project'}</a></p>` : '', subtitle: E(it.subtitle), media,
     tag: it.tag ? `<span class="tag">${E(it.tag)}</span>` : '', details: String(it.details || '').split(/\n\s*\n/).filter(x => x.trim()).map(x => `<p>${E(x.trim()).replace(/\n/g, '<br>')}</p>`).join(''),
     cta: wa ? `https://wa.me/${wa}?text=${encodeURIComponent(`Hi! I saw "${name}" on your website and I'd like to talk about a project.`)}` : '/#contact', ctalabel: E(B.cta || 'Start a project'),
     more: more ? `<section class="more"><h2>More work</h2><div>${more}</div></section>` : '', copyright: E((C.footer || {}).copyright) };
@@ -141,7 +144,7 @@ function sitemapXml(C, req) {
   const video = H.video && H.poster ? `<video:video><video:thumbnail_loc>${x(abs(base, H.poster))}</video:thumbnail_loc><video:title>${x(((C.profile || {}).name || '') + ' Showreel')}</video:title><video:description>${x((C.seo || {}).description || 'Showreel')}</video:description><video:content_loc>${x(abs(base, H.video))}</video:content_loc></video:video>` : '';
   const newest = list.map(l => +new Date(l.it.updatedAt || 0)).reduce((a, b) => Math.max(a, b), 0);
   const urls = (C.seo || {}).hideFromGoogle ? [] : [`<url><loc>${x(base + '/')}</loc>${newest ? `<lastmod>${day(newest)}</lastmod>` : ''}${img((C.profile || {}).photo)}${video}</url>`,
-    ...list.map(({ it }) => `<url><loc>${x(projectUrl(base, it))}</loc><lastmod>${day(it.updatedAt)}</lastmod>${img(it.type === 'video' ? it.poster || (core.driveId(it.src) ? it.src : '') : it.src)}</url>`)];
+    ...list.map(({ it }) => `<url><loc>${x(projectUrl(base, it))}</loc><lastmod>${day(it.updatedAt)}</lastmod>${img(core.cover(it))}</url>`)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n${urls.join('\n')}\n</urlset>\n`;
 }
 module.exports = { renderHome, renderProject, robotsTxt, sitemapXml };

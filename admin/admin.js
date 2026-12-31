@@ -6,7 +6,8 @@ const svg = (id, cls = 'i') => { const s = document.createElementNS('http://www.
 const isVideo = p => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(p || '');
 // Google Drive links: shown straight from Drive, nothing is uploaded (same rule as render-core.js)
 const driveId = u => { const m = /^https?:\/\/(?:drive|docs|lh3)\.google(?:usercontent)?\.com\/(?:(?:.*?\/)?d\/|(?:open|uc|thumbnail)\?(?:.*&)?id=)([\w-]{20,80})/i.exec(String(u || '').trim()); return m ? m[1] : ''; };
-const pic = v => driveId(v) ? `https://lh3.googleusercontent.com/d/${driveId(v)}=w400` : /^https?:/.test(v) ? v : '/' + String(v).replace(/^\//, '');
+const ytId = u => { const m = /^https?:\/\/(?:(?:www|m|music)\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:shorts\/|embed\/|live\/|watch\?(?:.*&)?v=))([\w-]{11})(?![\w-])/i.exec(String(u || '').trim()); return m ? m[1] : ''; };
+const pic = v => ytId(v) ? `https://i.ytimg.com/vi/${ytId(v)}/mqdefault.jpg` : driveId(v) ? `https://lh3.googleusercontent.com/d/${driveId(v)}=w400` : /^https?:/.test(v) ? v : '/' + String(v).replace(/^\//, '');
 async function readDrive(link) {
   if (/drive\.google\.com\/.*folders\//i.test(link)) throw new Error('This is a link to a folder. Open the file itself in Drive and copy its link.');
   const id = driveId(link); if (!id) throw new Error('This is not a Google Drive file link.');
@@ -31,6 +32,12 @@ async function readLink(raw) {
   if (!/^https?:\/\//i.test(v)) throw new Error('This is not a link. It should start with https://');
   if (/^https?:\/\/(photos\.app\.goo\.gl|photos\.google\.com|goo\.gl\/photos)/i.test(v)) throw new Error('This link opens a Google Photos page, not the picture itself. Put the picture in Google Drive and share it, or right-click the open photo and choose "Copy image address".');
   if (driveId(v) || /^https?:\/\/(drive|docs)\.google\.com\//i.test(v)) return { ...(await readDrive(v)), from: 'Google Drive' };
+  if (ytId(v)) { // the sharpest cover YouTube has; missing ones come back as a tiny grey picture
+    const id = ytId(v), short = /\/shorts\//i.test(v); let poster = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    for (const n of short ? ['oardefault', 'maxresdefault', 'sddefault'] : ['maxresdefault', 'sddefault']) { const u = `https://i.ytimg.com/vi/${id}/${n}.jpg`, z = await loads('img', u); if (z && z[0] > 200) { poster = u; break; } }
+    return { src: short ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`, type: 'video', name: '', from: 'YouTube', poster, shape: short ? 'vertical' : 'horizontal' };
+  }
+  if (/^https?:\/\/([\w-]+\.)?(youtube\.com|youtu\.be)\//i.test(v)) throw new Error('This YouTube link is not a single video. Open the video itself, press Share and copy that link. Playlist and channel links go into "Show more" link.');
   v = v.replace(/^http:/i, 'https:'); // visitors' browsers block pictures from addresses without https
   const host = new URL(v).hostname.replace(/^www\./, ''), video = isVideo(v.split('#')[0]), size = await loads(video ? 'video' : 'img', v);
   if (!size) throw new Error(`${host} did not give us a picture for this link. Right-click the picture itself, choose "Copy image address", and paste that. Some websites block this: then save the picture and upload it.`);
@@ -66,6 +73,26 @@ async function fitOnline(file) {
     }
   }
   throw new Error('This file is ' + (file.size / 1048576).toFixed(1) + ' MB. The limit here is 4 MB. Put it in Google Drive and paste the link instead.');
+}
+// logos: cut off the empty (white or transparent) space around them, so they fill their plate on the website
+async function trimLogo(file) {
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'), w = c.width = Math.round(bmp.width * k), h = c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h); const p = g.getImageData(0, 0, w, h).data;
+    const corners = [0, w - 1, (h - 1) * w, h * w - 1].map(i => i * 4), empty = i => p[i + 3] < 20 || (p[i] > 243 && p[i + 1] > 243 && p[i + 2] > 243);
+    if (!corners.every(empty)) return file; // a logo with its own coloured background stays whole
+    let x0 = w, y0 = h, x1 = -1, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!empty((y * w + x) * 4)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 - x0 < 8 || y1 - y0 < 8) return file; // nothing left: a white logo, keep it as it is
+    const o = document.createElement('canvas'), z = Math.min(1, 900 / Math.max(x1 - x0 + 1, y1 - y0 + 1)); o.width = Math.round((x1 - x0 + 1) * z); o.height = Math.round((y1 - y0 + 1) * z);
+    const og = o.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, o.width, o.height);
+    const b = await new Promise(ok => o.toBlob(ok, 'image/png')); return b ? new File([b], file.name.replace(/\.\w+$/, '') + '.png', { type: 'image/png' }) : file;
+  } catch { return file; }
+}
+async function isPale(file) { // a white logo needs a dark plate behind it
+  try { const bmp = await createImageBitmap(file), c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.drawImage(bmp, 0, 0, 64, 64); const p = g.getImageData(0, 0, 64, 64).data; let n = 0, clear = 0, sum = 0;
+    for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 120) { n++; sum += p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11; } else clear++;
+    return clear > 200 && n > 0 && sum / n > 200; } catch { return false; }
 }
 async function upload(file, onProgress) {
   file = await fitOnline(file);
@@ -105,7 +132,7 @@ const set = (o, p, v) => { const ks = p.split('.'), last = ks.pop(); const t = k
 
 /* ---------- field builders ---------- */
 const ICONS = ['pen', 'film', 'motion', 'spark', 'cam', 'globe', 'mail', 'chat', 'play', 'arrow'];
-const NETWORKS = [['linkedin', 'LinkedIn'], ['behance', 'Behance'], ['youtube', 'YouTube'], ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram'], ['x', 'X (Twitter)'], ['tiktok', 'TikTok'], ['website', 'Website'], ['email', 'Email']];
+const NETWORKS = [['linkedin', 'LinkedIn'], ['behance', 'Behance'], ['youtube', 'YouTube'], ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['threads', 'Threads'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram'], ['x', 'X (Twitter)'], ['tiktok', 'TikTok'], ['website', 'Website'], ['email', 'Email']];
 
 function field(obj, f) {
   const wrap = el('div', { class: 'f' + (f.full || ['textarea', 'media', 'tags', 'list'].includes(f.type) ? ' full' : '') });
@@ -130,12 +157,12 @@ function tagsInput(obj, key) {
   return box;
 }
 function mediaInput(obj, f) {
-  const thumb = el('div', { class: 'thumb' }), path = el('input', { type: 'text', 'aria-label': (f.label || 'File') + ' link', placeholder: f.noDrive ? 'Paste a direct video link (https://….mp4)' : f.accept === 'image' ? 'Paste an image link: Google Drive or any website' : 'Paste a link: Google Drive or any website' }), bar = el('i'), prog = el('div', { class: 'prog' }, bar);
+  const thumb = el('div', { class: 'thumb' }), path = el('input', { type: 'text', 'aria-label': (f.label || 'File') + ' link', placeholder: f.noDrive ? 'Paste a direct video link (https://….mp4)' : f.accept === 'image' ? 'Paste an image link: Google Drive or any website' : 'Paste a link: YouTube, Google Drive or any website' }), bar = el('i'), prog = el('div', { class: 'prog' }, bar);
   const accept = f.accept === 'image' ? 'image/*' : f.accept === 'video' ? 'video/*' : 'image/*,video/*';
   const file = el('input', { type: 'file', accept, hidden: true });
   const show = () => { const v = get(obj, f.key) || ''; path.value = v; thumb.replaceChildren(v ? (isVideo(v) ? el('video', { src: pic(v), muted: true, preload: 'metadata' }) : el('img', { src: pic(v), alt: '' })) : 'No file'); };
   const apply = (src, poster) => { set(obj, f.key, src); if (f.posterKey && poster) set(obj, f.posterKey, poster); if (f.typeKey) set(obj, f.typeKey, isVideo(src) ? 'video' : 'image'); markDirty(); show(); f.onChange && f.onChange(src); };
-  const doUpload = async fl => { if (!fl) return; prog.style.display = 'block'; bar.style.width = '0'; try { const r = await uploadWithPoster(fl, p => bar.style.width = (p * 100) + '%'); apply(r.src, r.poster); toast('Uploaded ' + fl.name); } catch (e) { toast(e.message, true); } prog.style.display = 'none'; };
+  const doUpload = async fl => { if (!fl) return; prog.style.display = 'block'; bar.style.width = '0'; try { if (f.trim) { fl = await trimLogo(fl); set(obj, 'bg', await isPale(fl) ? 'dark' : ''); } const r = await uploadWithPoster(fl, p => bar.style.width = (p * 100) + '%'); apply(r.src, r.poster); toast('Uploaded ' + fl.name); } catch (e) { toast(e.message, true); } prog.style.display = 'none'; };
   file.onchange = () => doUpload(file.files[0]);
   const note = el('span', { class: 'help', role: 'status' });
   let run = 0;
@@ -146,12 +173,12 @@ function mediaInput(obj, f) {
     note.textContent = 'Checking the link…';
     try {
       const d = await readLink(link); if (me !== run) return;
-      if (f.noDrive && driveId(d.src)) throw new Error('The showreel starts by itself, and Google Drive does not allow that on other websites. Upload the video, or use a direct .mp4 link.');
+      if (f.noDrive && (driveId(d.src) || ytId(d.src))) throw new Error('The showreel starts by itself, and Google Drive and YouTube do not allow that on other websites. Upload the video, or use a direct .mp4 link.');
       if (f.accept === 'image' && d.type === 'video') throw new Error('This is a video. An image is needed here.');
       if (f.accept === 'video' && d.type === 'image') throw new Error('This is an image. A video is needed here.');
       set(obj, f.key, d.src);
       if (f.typeKey) set(obj, f.typeKey, d.type || get(obj, f.typeKey) || 'image');
-      if (f.posterKey) set(obj, f.posterKey, '');
+      if (f.posterKey) set(obj, f.posterKey, d.poster || '');
       if (f.typeKey && get(obj, f.typeKey) === 'video' && d.shape) set(obj, 'shape', d.shape);
       if (f.typeKey && !get(obj, 'title') && d.name) set(obj, 'title', niceName(d.name));
       markDirty(); show(); note.textContent = `${d.type === 'video' ? 'Video' : 'Image'} added from ${d.from}. ${d.small ? 'It is quite small, so it may look blurry. ' : ''}${d.from === 'Google Drive' ? 'Keep it shared in Drive, or it disappears from the site.' : 'It stays on that website: if they remove it, it disappears here too.'}`;
@@ -203,7 +230,8 @@ function listEditor(arr, opt) {
 /* ---------- portfolio item editor ---------- */
 function workItemFields(it, redraw) {
   return el('div', {}, fields(it, [
-    { key: 'src', label: 'Image or video', type: 'media', posterKey: 'poster', typeKey: 'type', help: 'Paste a link (Google Drive shared with “Anyone with the link”, or an image address from any website), or upload a file.', onChange: redraw },
+    { key: 'src', label: 'Image or video', type: 'media', posterKey: 'poster', typeKey: 'type', help: 'Paste a link (a YouTube video, Google Drive shared with “Anyone with the link”, or an image address from any website), or upload a file.', onChange: redraw },
+    { key: 'link', label: 'Link when someone clicks it', full: true, placeholder: 'https://www.youtube.com/watch?v=…', help: ytId(it.src) ? 'Already opens this video on YouTube. Fill in only to send people somewhere else.' : 'Paste the YouTube link of this video (or a Behance link). A click then goes straight there. Empty = it opens here on the website.' },
     { key: 'title', label: 'Title (client or project)' }, { key: 'subtitle', label: 'Subtitle' },
     { key: 'tag', label: 'Tag (optional)', placeholder: 'e.g. Spec ad, 3D, Logo' },
     { key: 'shape', label: 'Shape', type: 'select', options: [['auto', 'Auto'], ['vertical', 'Vertical 9:16 (reels)'], ['horizontal', 'Horizontal 16:9'], ['square', 'Square 1:1']] },
@@ -254,7 +282,7 @@ function checkProject(it) { // [level, message]: bad = fix, tip = could be bette
   const a = autoSeo(it), out = [], t = it.seoTitle || a.title, d = it.seoDescription || a.desc;
   if (!it.src) out.push(['bad', 'No image or video yet']);
   if (!it.title) out.push(['bad', 'No title']);
-  if (it.type === 'video' && !it.poster && !driveId(it.src)) out.push(['bad', 'The video has no cover image']);
+  if (it.type === 'video' && !it.poster && !driveId(it.src) && !ytId(it.src)) out.push(['bad', 'The video has no cover image']);
   if (it.noindex) return [...out, ['tip', 'Hidden from Google']];
   if (it.seoTitle && it.seoTitle.length > 60) out.push(['tip', 'The Google headline is longer than 60 characters']);
   if (!it.seoDescription && !it.details) out.push(['tip', 'Write a Google description or a text about the project']);
@@ -278,8 +306,8 @@ function checkSite() {
   return out;
 }
 function drawChecks(ul, list) { ul.replaceChildren(...(list.length ? list.map(([l, m]) => el('li', { class: l }, m)) : [el('li', { class: 'good' }, 'Everything looks good')])); return ul; }
-const newItem = () => ({ type: 'image', src: '', poster: '', title: '', subtitle: '', tag: '', shape: 'auto', size: 'normal', published: true, details: '', slug: '', keyword: '', seoTitle: '', seoDescription: '', alt: '', ogImage: '', noindex: false });
-const RESERVED = ['home', 'me', 'portfolio', 'services', 'clients', 'about', 'contact', 'intro', 'drawer', 'crafts', 'jump'];
+const newItem = () => ({ type: 'image', src: '', poster: '', title: '', subtitle: '', tag: '', shape: 'auto', size: 'normal', published: true, details: '', link: '', slug: '', keyword: '', seoTitle: '', seoDescription: '', alt: '', ogImage: '', noindex: false });
+const RESERVED = ['home', 'me', 'portfolio', 'services', 'clients', 'reviews', 'about', 'contact', 'coffee', 'intro', 'drawer', 'crafts', 'jump'];
 const slug = s => (String(s || '').toLowerCase().normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '') || 'section');
 function uniqueId(base, secs, self) { let id = slug(base); if (RESERVED.includes(id)) id = 'work-' + id; let n = 1, out = id; while (secs.some(s => s !== self && s.id === out)) out = id + '-' + (++n); return out; }
 
@@ -295,9 +323,9 @@ function bulkAdd(arr, draw) {
     btn.lastChild.textContent = 'Upload many at once'; inp.value = ''; toast(`Added ${files.length} file${files.length > 1 ? 's' : ''}. Remember to save.`);
   };
   const drv = el('button', { type: 'button', class: 'btn sm fire', onclick: async () => {
-    const text = prompt('Paste one or more image or video links (with a space between them).\nGoogle Drive links and image addresses from any website work.'); if (!text) return;
+    const text = prompt('Paste one or more image or video links (with a space between them).\nYouTube videos, Google Drive links and image addresses from any website work.'); if (!text) return;
     const links = text.split(/\s+/).filter(Boolean); let ok = 0, bad = ''; drv.disabled = true;
-    for (const [i, l] of links.entries()) { drv.lastChild.textContent = `Checking ${i + 1} of ${links.length}…`; try { const r = await readLink(l); arr.push({ ...newItem(), type: r.type || 'image', src: r.src, shape: r.type === 'video' && r.shape ? r.shape : 'auto', title: niceName(r.name || '') }); ok++; } catch (e) { bad = e.message; } }
+    for (const [i, l] of links.entries()) { drv.lastChild.textContent = `Checking ${i + 1} of ${links.length}…`; try { const r = await readLink(l); arr.push({ ...newItem(), type: r.type || 'image', src: r.src, poster: r.poster || '', shape: r.type === 'video' && r.shape ? r.shape : 'auto', title: niceName(r.name || '') }); ok++; } catch (e) { bad = e.message; } }
     drv.disabled = false; drv.lastChild.textContent = 'Add by link'; if (ok) { markDirty(); draw(ok === 1 ? arr.length - 1 : undefined); }
     toast(bad ? `${ok} of ${links.length} added. ${bad}` : `Added ${ok} by link. Remember to save.`, !!bad);
   } }, svg('a-link'), 'Add by link');
@@ -307,10 +335,11 @@ function bulkAdd(arr, draw) {
 /* ---------- panes ---------- */
 const PANES = {
   site: { title: 'Site & profile', render: () => [
+    box('Light and dark mode', 'Visitors can switch with the moon button in the menu. This is how the website opens the first time.', fields(C.brand, [{ key: 'theme', label: 'The website starts in', type: 'select', default: 'light', options: [['light', 'Light mode'], ['dark', 'Dark mode'], ['auto', 'Whatever the visitor\u2019s device uses']] }])),
     box('Brand name in the menu', 'Shown top-left as "tanjid islam". The second word is styled in red serif.', fields(C.brand, [{ key: 'first', label: 'First word' }, { key: 'mid', label: 'Second word (red serif)' }, { key: 'last', label: 'Third word (optional)' }, { key: 'cta', label: 'Menu button text' }])),
     box('Opening animation', null, fields(C.intro, [{ key: 'enabled', label: 'Show the intro animation', type: 'bool', defaultTrue: true }, { key: 'text', label: 'Welcome text', full: true }])),
     box('Profile', 'Used in the showreel bar, the photo card and About.', fields(C.profile, [{ key: 'name', label: 'Name' }, { key: 'role', label: 'Role' }, { key: 'location', label: 'Location' }, { key: 'status', label: 'Availability', placeholder: 'Available for projects' },
-      { key: 'photo', label: 'Main photo', type: 'media', accept: 'image', clearable: false }, { key: 'avatar', label: 'Small avatar', type: 'media', accept: 'image', clearable: false }])),
+      { key: 'photo', label: 'Main photo', type: 'media', accept: 'image', clearable: false }])),
   ] },
   seo: { title: 'SEO', render: () => {
     const S = C.seo, checks = el('ul', { class: 'checks' }), snip = snippet(() => ({ url: siteBase(), title: S.title || C.profile.name, desc: S.description }));
@@ -349,6 +378,7 @@ const PANES = {
       { key: 'videoMobile', label: 'Lighter video for phones (optional, ~720p)', type: 'media', accept: 'video', noDrive: true, help: 'Phones load this one instead, so the site opens faster on mobile data.' },
       { key: 'autoplay', label: 'Start the showreel automatically when the site opens (muted — visitors can switch the sound on)', type: 'bool', defaultTrue: true, full: true },
       { key: 'label', label: 'Small label (top-left)' }, { key: 'title', label: 'Play button title' }, { key: 'subtitle', label: 'Play button subtitle', full: true }])),
+    box('Name badge on the showreel', 'A small round photo with your name and job, at the bottom of the showreel. Visitors only see it on computers, and only when "Start the showreel automatically" above is off. The faces in the bottom-right corner are under Contact, in "Message Tanjid button".', fields(C.profile, [{ key: 'avatar', label: 'Small photo', type: 'media', accept: 'image', clearable: false }])),
   ] },
   spotlight: { title: 'Name & featured cards', render: () => [
     box('Big name', 'The black-to-red gradient name under the showreel.', fields(C.spotlight, [{ key: 'wordFirst', label: 'First word' }, { key: 'wordLast', label: 'Second word' },
@@ -363,7 +393,7 @@ const PANES = {
       box('Section heading', null, fields(C.portfolio, [{ key: 'label', label: 'Small label' }, { key: 'title', label: 'Title' }, { key: 'accent', label: 'Red serif words' }, { key: 'lede', label: 'Intro text', type: 'textarea', rows: 3 }])),
       box('Work sections', 'Graphic design, Video editing, Motion design, AI work — add new sections, rename, reorder or delete them. Open a section to add posters and videos.',
         listEditor(secs, { cardClass: 'sec-card', title: s => s.title, subtitle: s => `${(s.items || []).length} items · ${s.layout}${s.visible === false ? ' · hidden' : ''}`, addLabel: 'Add new section', empty: 'No sections. Add one to show work.',
-          make: () => ({ id: uniqueId('new-section', secs), title: 'New section', icon: 'spark', count: '', description: '', layout: 'grid', visible: true, moreLabel: '', moreUrl: '', tools: [], items: [] }),
+          make: () => ({ id: uniqueId('new-section', secs), title: 'New section', icon: 'spark', count: '', description: '', layout: 'grid', visible: true, moreUrl: '', limit: '4', tools: [], items: [] }),
           onDuplicate: c => { c.title += ' copy'; c.id = uniqueId(c.title, secs); },
           render: (s, redraw) => el('div', {},
             fields(s, [
@@ -372,9 +402,9 @@ const PANES = {
               { key: 'layout', label: 'Layout', type: 'select', options: [['masonry', 'Poster wall (masonry)'], ['reels', 'Reels row + wide videos'], ['bento', 'Bento grid'], ['feature', 'One big + small grid'], ['grid', 'Simple 3-column grid']], help: 'Re-open the site after saving to see the new layout.' },
               { key: 'count', label: 'Count label (optional)', placeholder: 'Leave empty to count automatically' },
               { key: 'description', label: 'Description', type: 'textarea', rows: 2 },
-              { key: 'moreLabel', label: '"See more" button text', placeholder: 'e.g. More on Behance' }, { key: 'moreUrl', label: '"See more" link (e.g. your Behance)' },
-              { key: 'limit', label: 'Show only this many items', placeholder: 'Empty = show all', help: 'The rest stay saved here but are hidden on the site.' },
-              { key: 'morePos', label: '"Show more" tile position', placeholder: 'e.g. 7', help: 'Needs a limit and a link. Works with Poster wall and 3-column grid.' },
+              { key: 'moreUrl', label: '"Show more" link', full: true, placeholder: 'https://www.youtube.com/playlist?list=…', help: 'Where the red "Show more" tile goes: a YouTube playlist, your Behance, or any page. For a playlist, open it on YouTube, press Share and copy the link. Empty = no tile.' },
+              { key: 'limit', label: 'How many to show before "Show more"', placeholder: '4', help: 'The first ones in the list below are shown. The rest stay saved here. Empty = show all.' },
+              { key: 'morePos', label: '"Show more" tile position', placeholder: 'e.g. 7', help: 'Empty = after the last item.' },
               { key: 'moreTileLabel', label: '"Show more" tile text', placeholder: 'Show more' },
               { key: 'tools', label: 'Tools shown under the work', type: 'tags' },
               { key: 'visible', label: 'Show this section on the website', type: 'bool', defaultTrue: true },
@@ -393,21 +423,33 @@ const PANES = {
   ] },
   clients: { title: 'Clients', render: () => [
     box('Heading', null, fields(C.clients, [{ key: 'label', label: 'Small label' }, { key: 'title', label: 'Title' }, { key: 'accent', label: 'Red serif words' }, { key: 'lede', label: 'Intro text', type: 'textarea', rows: 3 }])),
-    box('Client logos', 'Upload a transparent PNG or SVG. Without a logo the name is shown as text.', listEditor(C.clients.logos, { title: l => l.name, thumb: l => l.logo, addLabel: 'Add client', make: () => ({ logo: '', name: '', subtitle: '', url: '' }),
-      render: (l, redraw) => fields(l, [{ key: 'logo', label: 'Logo', type: 'media', accept: 'image', onChange: redraw }, { key: 'name', label: 'Client name' }, { key: 'subtitle', label: 'Small text under a text-only name' }, { key: 'url', label: 'Website link (optional)', placeholder: 'https://…', help: 'Clicking the logo opens this website in a new tab.' }]) })),
-    box('Testimonials', 'Hidden on the site while the list is empty.', listEditor(C.clients.quotes, { title: q => q.name, subtitle: q => q.role, thumb: q => q.photo, addLabel: 'Add testimonial', make: () => ({ quote: '', name: '', role: '', photo: '' }),
-      render: (q, redraw) => fields(q, [{ key: 'quote', label: 'Quote', type: 'textarea' }, { key: 'name', label: 'Name' }, { key: 'role', label: 'Role & company' }, { key: 'photo', label: 'Photo (optional)', type: 'media', accept: 'image', onChange: redraw }]) })),
+    box('Client logos', 'They slide from right to left on the website, in this order. Every logo sits on a white background and is sized to fit by itself.', listEditor(C.clients.logos, { title: l => l.name, thumb: l => l.logo, addLabel: 'Add client', make: () => ({ logo: '', name: '', subtitle: '', url: '' }),
+      render: (l, redraw) => fields(l, [{ key: 'logo', label: 'Logo', type: 'media', accept: 'image', trim: true, onChange: redraw, help: 'PNG, JPG or SVG. Empty space around an uploaded logo is cut off for you. No logo: the name is shown instead.' }, { key: 'bg', label: 'Background behind the logo', type: 'select', options: [['', 'White'], ['dark', 'Dark (for white logos)']] }, { key: 'name', label: 'Client name' }, { key: 'subtitle', label: 'Small text under a text-only name' }, { key: 'url', label: 'Website link (optional)', placeholder: 'https://…', help: 'Clicking the logo opens this website in a new tab.' }]) })),
+  ] },
+  reviews: { title: 'Reviews', render: () => [
+    box('Client reviews', 'These cards slide from right to left. A card with a review shows the client\u2019s own words. A card without one shows your note about the work. Cards with a review come first.', listEditor(C.reviews.items, { title: q => q.name || q.person || '(no name)', subtitle: q => (q.visible === false ? 'Hidden · ' : '') + (q.quote ? 'Review' : q.work ? 'Work note, no review yet' : 'Empty, not shown'), thumb: q => q.logo || q.photo, addLabel: 'Add review', make: () => ({ name: '', logo: '', work: '', quote: '', person: '', role: '', photo: '', rating: '', bg: '', visible: true }),
+      render: (q, redraw) => el('div', {}, C.clients.logos.length ? el('div', { class: 'f', style: 'margin-bottom:14px' }, el('label', { for: 'pickclient' }, 'Fill in from a client'), el('select', { id: 'pickclient', onchange: e => { const c = C.clients.logos[+e.target.value]; if (!c) return; q.name = c.name; q.logo = c.logo; q.bg = c.bg || ''; markDirty(); redraw(); } }, el('option', { value: '' }, 'Choose a client…'), ...C.clients.logos.map((c, i) => el('option', { value: i }, c.name)))) : null,
+        fields(q, [{ key: 'name', label: 'Client or company' }, { key: 'rating', label: 'Stars (optional)', type: 'select', options: [['', 'No stars'], ['5', '5 stars'], ['4', '4 stars'], ['3', '3 stars'], ['2', '2 stars'], ['1', '1 star']] },
+        { key: 'quote', label: 'Review, in the client\u2019s own words', type: 'textarea', rows: 4, full: true, placeholder: 'Paste what the client wrote to you.' },
+        { key: 'person', label: 'Who said it' }, { key: 'role', label: 'Their job title' },
+        { key: 'work', label: 'What you did for them (shown while there is no review)', type: 'textarea', rows: 2, full: true },
+        { key: 'logo', label: 'Logo', type: 'media', accept: 'image', trim: true, onChange: redraw }, { key: 'bg', label: 'Background behind the logo', type: 'select', options: [['', 'White'], ['dark', 'Dark (for white logos)']] }, { key: 'photo', label: 'Photo of the person (optional)', type: 'media', accept: 'image', onChange: redraw },
+        { key: 'visible', label: 'Show on the website', type: 'bool', defaultTrue: true, full: true }])) })),
+    box('Heading', 'Used as soon as there is at least one review. Until then the heading says "What I made for them".', fields(C.reviews, [{ key: 'label', label: 'Small label' }, { key: 'title', label: 'Title' }, { key: 'accent', label: 'Red serif words' }, { key: 'lede', label: 'Intro text', type: 'textarea', rows: 2 }])),
   ] },
   about: { title: 'About', render: () => [
     box('About text', 'Leave an empty line between paragraphs.', fields(C.about, [{ key: 'label', label: 'Small label' }, { key: 'title', label: 'Title' }, { key: 'accent', label: 'Red serif words' }, { key: 'bio', label: 'Bio', type: 'textarea', rows: 9 }, { key: 'tools', label: 'Tools', type: 'tags' }])),
+    box('Numbers', 'The big numbers next to your photo. Change, add, reorder or delete them as you like. The big part can be a number or a word: "2+", "AI", "Adobe".', listEditor(C.about.stats, { title: s => `${s.value || ''} ${s.label || ''}`.trim(), addLabel: 'Add number', make: () => ({ value: '', label: '' }),
+      render: s => fields(s, [{ key: 'value', label: 'Big number or word', placeholder: 'e.g. 50+ or Adobe' }, { key: 'label', label: 'Small text under it', placeholder: 'e.g. Projects or Expert' }]) })),
     box('Career journey (the road)', 'Each entry is a stop on the road, in this order: first one left, next one right, and so on.', listEditor(C.about.timeline, { title: t => t.title, subtitle: t => t.time, thumb: t => t.logo, addLabel: 'Add stop', make: () => ({ time: '', title: '', role: '', logo: '' }), render: (t, redraw) => fields(t, [{ key: 'logo', label: 'Logo (optional)', type: 'media', accept: 'image', help: 'Without a logo the first letter is shown.', onChange: redraw }, { key: 'time', label: 'Dates', placeholder: 'Jan 2026 – now' }, { key: 'title', label: 'Company / place' }, { key: 'role', label: 'Role', full: true }]) })),
   ] },
   contact: { title: 'Contact', render: () => [
     box('Contact section', null, fields(C.contact, [{ key: 'title', label: 'Title' }, { key: 'accent', label: 'Red serif words' }, { key: 'lede', label: 'Intro text', type: 'textarea', rows: 3 },
-      { key: 'email', label: 'Email (form messages go here)' }, { key: 'whatsapp', label: 'WhatsApp number', help: 'With country code, e.g. +880 1862-325906. Used by the WhatsApp buttons.' }])),
+      { key: 'email', label: 'Email (form messages arrive here)' }, { key: 'whatsapp', label: 'WhatsApp number', help: 'With country code, e.g. +880 1862-325906. Used by the WhatsApp buttons.' },
+      { key: 'web3key', label: 'Web3Forms access key', full: true, placeholder: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', help: 'The easiest way to get form messages as emails, with no password. Go to web3forms.com, type your email address, and paste the key they email you here. Messages go to the address the key was made for.' }])),
     box('Contact cards', 'The clickable rows next to the form.', listEditor(C.contact.channels, { title: c => c.label, subtitle: c => c.value, addLabel: 'Add contact card', make: () => ({ icon: 'globe', label: '', value: '', url: '' }),
       render: c => fields(c, [{ key: 'label', label: 'Label' }, { key: 'value', label: 'Shown text' }, { key: 'url', label: 'Link', placeholder: 'mailto:… or https://…' }, { key: 'icon', label: 'Icon', type: 'select', options: [...ICONS, 'in', 'be', 'yt', 'fb', 'ig', 'tg', 'x2'] }]) })),
-    box('Form options', null, fields(C.contact, [{ key: 'needs', label: '"What do you need?" choices', type: 'tags' }, { key: 'budgets', label: 'Budget choices', type: 'tags' }])),
+    box('Form options', null, fields(C.contact, [{ key: 'needs', label: '"What do you need?" choices', type: 'tags' }])),
     box('Message Tanjid button', 'The round mascot button, the "Message Tanjid" pill and the greeting pop-up in the bottom-right corner. All of them open WhatsApp with your number above.', fields(C.assistant, [
       { key: 'enabled', label: 'Show the button and the pop-up', type: 'bool', defaultTrue: true },
       { key: 'label', label: 'Button name', placeholder: 'Message Tanjid' },
@@ -426,6 +468,39 @@ const PANES = {
     box('Footer text', null, fields(C.footer, [{ key: 'copyright', label: 'Copyright' }, { key: 'tagline', label: 'Tagline' }, { key: 'showSocials', label: 'Show social icons', type: 'bool', defaultTrue: true }])),
     box('Footer links', null, listEditor(C.footer.links, { title: l => l.label, subtitle: l => l.url, addLabel: 'Add link', make: () => ({ label: '', url: '' }), render: l => fields(l, [{ key: 'label', label: 'Text' }, { key: 'url', label: 'Link', placeholder: '#contact or https://…' }]) })),
   ] },
+  coffee: { title: 'Buy me a coffee', render: () => {
+    const F = C.coffee, state = el('p', { class: 'help', role: 'status', style: 'margin:12px 0 0;font-size:14px' });
+    const draw = () => { const n = F.methods.filter(m => m.value || m.url || m.qr).length; state.style.color = F.enabled && !n ? '#9B1F1C' : ''; state.textContent = !F.enabled ? 'Off: visitors do not see it, and your numbers are not on the website.' : n ? `On: visitors see it under the contact form, with ${n} way${n === 1 ? '' : 's'} to pay.` : 'On, but still hidden: add at least one number below first.'; };
+    const wrap = el('div', {},
+      box('Show or hide', 'A donation box under the "Send message" button. Remember to save after switching.', fields(F, [{ key: 'enabled', label: 'Show "Buy me a coffee" on the website', type: 'bool', full: true }]), state),
+      box('Ways to pay', 'People send the money themselves with the number you give here. The website does not take the payment or check it, so look in your bKash or bank app.', listEditor(F.methods, { title: m => m.name, subtitle: m => m.value || (m.url || m.qr ? 'Link or QR code' : 'empty, not shown'), thumb: m => m.qr, addLabel: 'Add a way to pay', make: () => ({ name: '', value: '', details: '', url: '', qr: '' }),
+        render: (m, redraw) => fields(m, [{ key: 'name', label: 'Name', placeholder: 'bKash, Nagad, Bank account…' }, { key: 'value', label: 'Number or account number', placeholder: 'e.g. 01XXXXXXXXX' },
+          { key: 'details', label: 'More details (optional)', type: 'textarea', rows: 3, full: true, placeholder: 'bKash: Personal, use Send Money\nBank: account name, bank, branch, routing number' },
+          { key: 'url', label: 'Payment link (optional)', placeholder: 'https://…' }, { key: 'qr', label: 'QR code (optional)', type: 'media', accept: 'image', onChange: redraw }]) })),
+      box('Texts', null, fields(F, [{ key: 'title', label: 'Title' }, { key: 'button', label: 'Button text' }, { key: 'text', label: 'Short text', type: 'textarea', rows: 2 }, { key: 'note', label: 'Thank-you line' }])));
+    ['input', 'change', 'click'].forEach(t => wrap.addEventListener(t, () => setTimeout(draw))); draw(); return [wrap];
+  } },
+  messages: { title: 'Messages', render: () => {
+    const list = el('div', { class: 'list' }, el('div', { class: 'empty' }, 'Loading…')), state = el('p', { class: 'sub', style: 'margin:0 0 14px' });
+    const load = () => api('/api/messages').then(({ mailReady, messages }) => {
+      setUnread(messages.filter(m => !m.seen).length);
+      state.textContent = C.contact.web3key ? 'New messages are also emailed to you through Web3Forms.' : mailReady ? `New messages are also emailed to ${C.contact.email || '(no address yet, see Contact)'}.` : 'Messages are saved here, but they are not emailed to you yet. Add a Web3Forms access key under Contact.';
+      list.replaceChildren(...(messages.length ? messages.map(m => {
+        const row = el('details', { class: 'item prow mailrow' + (m.seen ? '' : ' new') }, el('summary', {}, el('span', { class: 'dot ' + (m.seen ? 'off' : 'bad') }), el('b', {}, m.name), el('small', {}, m.email), el('span', { class: 'n' }, new Date(m.createdAt).toLocaleString())),
+          el('div', { class: 'item-b' }, m.needs ? el('p', {}, el('b', {}, 'Needs: '), m.needs) : null, el('p', { style: 'white-space:pre-wrap;overflow-wrap:anywhere' }, m.message || '(no message)'),
+            m.emailed ? null : el('p', { class: 'help', style: 'color:#9B1F1C' }, m.problem || 'This message was not emailed.'),
+            el('div', { class: 'list-foot' }, el('a', { class: 'btn sm fire', href: `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: your message to ' + (C.profile.name || 'me'))}` }, 'Reply by email'),
+              el('button', { class: 'btn sm', onclick: async () => { if (!confirm(`Delete the message from ${m.name}? This cannot be undone.`)) return; try { await api('/api/messages?id=' + m.id, { method: 'DELETE' }); load(); } catch (e) { toast(e.message, true); } } }, 'Delete'))));
+        row.addEventListener('toggle', () => { if (!row.open || m.seen) return; m.seen = true; row.classList.remove('new'); row.querySelector('.dot').className = 'dot off'; setUnread(unread - 1); api('/api/messages', { method: 'PUT', body: JSON.stringify({ id: m.id, seen: true }) }).catch(() => {}); });
+        return row; }) : [el('div', { class: 'empty' }, 'No messages yet. They appear here when someone uses the contact form.')]));
+    }).catch(e => { if (e.message !== 'auth') list.replaceChildren(el('div', { class: 'empty' }, e.message)); });
+    load();
+    const test = el('button', { class: 'btn sm', onclick: async () => { test.disabled = true; test.textContent = 'Sending…'; try {
+      if (C.contact.web3key) { const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ access_key: C.contact.web3key.trim(), subject: 'Test from your website', from_name: 'Your website', message: 'It works. Messages from your contact form will arrive here.' }) }).catch(() => null), j = r && await r.json().catch(() => ({}));
+        if (!r || !r.ok || !j.success) throw new Error('Web3Forms did not accept it' + (j && j.message ? ': ' + j.message : '. Check the access key under Contact.')); toast('Test email sent. Look in Spam too.'); test.disabled = false; test.textContent = 'Send me a test email'; return; }
+      await api('/api/mail-test', { method: 'POST' }); toast('Test email sent to ' + C.contact.email + '. Look in Spam too.'); } catch (e) { toast(e.message, true); } test.disabled = false; test.textContent = 'Send me a test email'; } }, 'Send me a test email');
+    return [box('Messages from the contact form', null, state, list, el('div', { class: 'list-foot' }, test))];
+  } },
   settings: { title: 'Settings', render: () => {
     const cur = el('input', { type: 'password', autocomplete: 'current-password' }), nw = el('input', { type: 'password', autocomplete: 'new-password' });
     const list = el('div', { class: 'backups' }, el('div', {}, el('span', {}, 'Loading…')));
@@ -460,14 +535,15 @@ $('#libClose').onclick = () => $('#libDlg').close();
 $('#libUpload').onchange = async e => { for (const f of e.target.files) { try { await uploadWithPoster(f); } catch (er) { toast(er.message, true); } } e.target.value = ''; drawLibrary(); toast('Uploaded'); };
 
 /* ---------- shell ---------- */
-function renderTabs() { $('#tabs').replaceChildren(...Object.entries(PANES).map(([k, p]) => el('button', { class: 'tab', 'aria-current': k === current, onclick: () => { current = k; renderTabs(); renderPane(); $('#side').classList.remove('open'); scrollTo(0, 0); } }, p.title))); }
+let unread = 0; const setUnread = n => { unread = Math.max(0, n); renderTabs(); };
+function renderTabs() { $('#tabs').replaceChildren(...Object.entries(PANES).map(([k, p]) => el('button', { class: 'tab', 'aria-current': k === current, onclick: () => { current = k; renderTabs(); renderPane(); $('#side').classList.remove('open'); scrollTo(0, 0); } }, p.title, k === 'messages' && unread ? el('span', { class: 'badge-n' }, String(unread)) : null))); }
 function renderPane() { const p = PANES[current]; $('#paneTitle').textContent = p.title; $('#pane').replaceChildren(...p.render()); }
 function ensureShape() {
-  const d = { seo: {}, brand: {}, intro: {}, hero: {}, profile: {}, spotlight: { cards: [], tags: [] }, portfolio: { sections: [] }, services: { items: [], steps: [] }, clients: { logos: [], quotes: [] }, about: { timeline: [], tools: [] }, contact: { channels: [], needs: [], budgets: [] }, assistant: { enabled: true, label: 'Message Tanjid', greeting: 'Hi there! Planning a project? I can help you scope it in about two minutes.', opener: 'Hi there 👋 What are you dreaming up?', avatar: 'mascot-face.webp', head: 'mascot-face.webp', mascot: 'mascot.webp', services: ['Video editing', 'Reels & Shorts', 'Motion graphics', 'Posters & social design', 'Brand identity', 'AI video', 'Something else'], timelines: ['As soon as possible', 'Within 1–2 weeks', 'This month', "I'm flexible"] }, socials: [], footer: { links: [] } };
+  const d = { seo: {}, brand: {}, intro: {}, hero: {}, profile: {}, spotlight: { cards: [], tags: [] }, portfolio: { sections: [] }, services: { items: [], steps: [] }, clients: { logos: [] }, reviews: { label: '(Client reviews)', title: 'What clients', accent: 'say', lede: '', items: [] }, about: { timeline: [], tools: [], stats: [] }, contact: { channels: [], needs: [] }, coffee: { enabled: false, title: 'Buy me a coffee', text: '', button: 'Buy me a coffee', note: '', methods: [] }, assistant: { enabled: true, label: 'Message Tanjid', greeting: 'Hi there! Planning a project? I can help you scope it in about two minutes.', opener: 'Hi there 👋 What are you dreaming up?', avatar: 'mascot-face.webp', head: 'mascot-face.webp', mascot: 'mascot.webp', services: ['Video editing', 'Reels & Shorts', 'Motion graphics', 'Posters & social design', 'Brand identity', 'AI video', 'Something else'], timelines: ['As soon as possible', 'Within 1–2 weeks', 'This month', "I'm flexible"] }, socials: [], footer: { links: [] } };
   for (const [k, v] of Object.entries(d)) { if (C[k] == null) C[k] = clone(v); else if (!Array.isArray(v)) for (const [k2, v2] of Object.entries(v)) if (C[k][k2] == null) C[k][k2] = clone(v2); }
   C.portfolio.sections.forEach(s => { s.items ||= []; s.tools ||= []; if (!s.id) s.id = uniqueId(s.title, C.portfolio.sections, s); });
 }
-async function load() { C = await api('/api/content'); ensureShape(); markClean(); renderTabs(); renderPane(); }
+async function load() { C = await api('/api/content'); ensureShape(); markClean(); api('/api/messages').then(r => setUnread(r.messages.filter(m => !m.seen).length)).catch(() => {}); renderTabs(); renderPane(); }
 const skip = (k, v) => k === '_id' || k === 'slug' || (k === 'id' && typeof v === 'number') ? undefined : v;
 $('#save').onclick = async () => {
   const ids = new Set(); for (const s of C.portfolio.sections) { if (!s.id || ids.has(s.id) || RESERVED.includes(s.id)) s.id = uniqueId(s.title, C.portfolio.sections, s); ids.add(s.id); }

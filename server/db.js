@@ -44,10 +44,11 @@ const Project = sequelize.define('Project', {
   shape: { type: T.STRING(20), defaultValue: 'auto' }, size: { type: T.STRING(20), defaultValue: 'normal' }, published: { type: T.BOOLEAN, defaultValue: true },
   details: T.TEXT, slug: { type: T.STRING(160), unique: 'project_slug' }, alt: { type: T.STRING(255), defaultValue: '' },
   seoTitle: { type: T.STRING(255), defaultValue: '' }, seoDescription: { type: T.STRING(500), defaultValue: '' }, keyword: { type: T.STRING(120), defaultValue: '' },
-  ogImage: T.TEXT, noindex: { type: T.BOOLEAN, defaultValue: false },
+  ogImage: T.TEXT, link: T.TEXT, noindex: { type: T.BOOLEAN, defaultValue: false },
 }, { tableName: 'projects' });
 const OldSlug = sequelize.define('OldSlug', { slug: { type: T.STRING(160), primaryKey: true } }, { tableName: 'old_slugs', updatedAt: false });
 const Upload = sequelize.define('Upload', { name: { type: T.STRING(190), unique: 'upload_name' }, mime: T.STRING(80), bytes: T.INTEGER, data: T.BLOB('long') }, { tableName: 'uploads', updatedAt: false });
+const Message = sequelize.define('Message', { name: T.STRING(120), email: T.STRING(200), needs: T.STRING(800), message: T.TEXT, emailed: { type: T.BOOLEAN, defaultValue: false }, problem: { type: T.STRING(300), defaultValue: '' }, seen: { type: T.BOOLEAN, defaultValue: false } }, { tableName: 'messages', updatedAt: false });
 const Revision = sequelize.define('Revision', { content: T.TEXT('long') }, { tableName: 'revisions', updatedAt: false });
 Section.hasMany(Project, { foreignKey: { name: 'sectionId', allowNull: false }, onDelete: 'CASCADE' });
 Project.belongsTo(Section, { foreignKey: 'sectionId' });
@@ -64,7 +65,10 @@ function ready() {
       if (!got || +got.ok !== 1) throw new Error('Another copy of the website is setting up the database. Try again in a moment.');
       try {
         await sequelize.sync();
+        // sync() makes new tables but not new columns in old ones
+        const q = sequelize.getQueryInterface(); if (!(await q.describeTable('projects')).link) await q.addColumn('projects', 'link', { type: T.TEXT });
         if (!(await Setting.findByPk('_rev'))) await require('./store.js').importSeed();
+        else await require('./store.js').upgrade();
       } finally { await sequelize.query("SELECT RELEASE_LOCK(CONCAT('ti_setup_', DATABASE()))", { transaction }); }
     });
   })().catch(e => { started = null; throw e; });
@@ -78,4 +82,4 @@ function explain(e) {
   if (/caching_sha2_password.*public key/i.test((e && e.message) || '')) return 'this database needs a secure connection: set DB_SSL=true';
   return { NO_DB: 'no database settings', ECONNREFUSED: 'MySQL is not running at this address', ENOTFOUND: 'the database host name was not found', ETIMEDOUT: 'the database did not answer', ER_ACCESS_DENIED_ERROR: 'wrong database user or password', ER_DBACCESS_DENIED_ERROR: 'this user may not use this database', ER_BAD_DB_ERROR: 'the database does not exist yet, run: npm run setup' }[code] || (e && e.message) || 'unknown error';
 }
-module.exports = { sequelize, configured, ready, createDatabase, explain, Admin, Setting, Section, Project, OldSlug, Upload, Revision };
+module.exports = { sequelize, configured, ready, createDatabase, explain, Admin, Setting, Section, Project, OldSlug, Upload, Revision, Message };
