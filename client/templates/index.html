@@ -960,12 +960,13 @@ body.chat-open .ask-pill{opacity:0;pointer-events:none;transition-delay:0s}
 .abx-top{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,27vw,372px) minmax(0,1fr);gap:clamp(28px,4vw,60px);align-items:center;position:relative;z-index:2}
 .abx-head .h2{font-size:clamp(32px,3.3vw,50px);line-height:1.04}
 .abx-bio{margin-top:24px}
+@font-face{font-family:'Birthstone';src:url(/fonts/birthstone-latin-400-normal.woff2) format('woff2');font-display:swap}
 .abx-stats{list-style:none;display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(18px,2vw,32px)}
 .abx-stats li{border-top:1px solid var(--line-strong);padding:20px 0 26px;min-width:0}
 .abx-stats li:only-child{grid-column:1/-1}
-.abx-stats b{display:block;font:700 clamp(40px,4.3vw,64px)/1 var(--display);letter-spacing:-.045em;color:var(--cream);white-space:nowrap}
-.abx-stats b.long{font-size:clamp(24px,2.3vw,34px);letter-spacing:-.03em;white-space:normal;overflow-wrap:anywhere}
-.abx-stats b i{font:400 .9em/1 var(--display);color:#C9352E;margin-left:.02em}
+.abx-stats b{display:block;font:400 clamp(60px,6vw,88px)/.9 'Birthstone',cursive;letter-spacing:0;-webkit-text-stroke:.012em currentColor;color:var(--cream);white-space:nowrap}
+.abx-stats b.long{font-size:clamp(38px,3.6vw,52px);white-space:normal;overflow-wrap:anywhere}
+.abx-stats b i{font:inherit;color:#C9352E;margin-left:.02em}
 .abx-stats span{display:block;margin-top:10px;font-size:15.5px;line-height:1.35;color:var(--text-2)}
 [data-theme="dark"] .abx-stats b i{color:#EE6A5E}
 .abx-bio .lede{font-size:17px;line-height:1.6}.abx-bio .lede+.lede{margin-top:14px}
