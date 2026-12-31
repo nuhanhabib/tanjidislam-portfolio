@@ -54,6 +54,8 @@ async function receive(req, b, C) {
   if (m.name.length < 2 || !isMail(m.email)) throw fail(400, 'Please add your name and a valid email address.');
   limit(req);
   let row = null; if (db.configured) try { await db.ready(); row = await db.Message.create(m); } catch (e) { console.error('Message not saved:', db.explain(e)); }
+  // the visitor's browser already delivered it through Web3Forms
+  if (b.delivered === true && row) { await row.update({ emailed: true }).catch(() => {}); return { ok: true }; }
   let problem = ''; try {
     await deliver(C, { replyTo: { name: m.name, address: m.email }, subject: `New project message from ${m.name}`,
       text: `Name: ${m.name}\nEmail: ${m.email}\nNeeds: ${m.needs || '-'}\n\n${m.message || '(no message)'}\n\nPress Reply to answer ${m.name}.`,

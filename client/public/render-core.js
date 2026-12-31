@@ -21,17 +21,23 @@ function socials(list) {
   return `<nav class="socials" aria-label="Social media">${items.map(s => `<a href="${E(U(s.url))}" target="_blank" rel="noopener" aria-label="${E((NET[s.network] || [, s.network])[1])}">${icon(s.network)}</a>`).join('')}</nav>`;
 }
 
+// YouTube: watch, short, live or share links → the video's id
+const ytId = u => { const m = /^https?:\/\/(?:(?:www|m|music)\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:shorts\/|embed\/|live\/|watch\?(?:.*&)?v=))([\w-]{11})(?![\w-])/i.exec(String(u || '').trim()); return m ? m[1] : ''; };
+const cover = it => it.type !== 'video' ? it.src : it.poster || (driveId(it.src) ? it.src : ytId(it.src) ? `https://i.ytimg.com/vi/${ytId(it.src)}/hqdefault.jpg` : '');
+
 function tile(it, cls = '', layout = '') {
   // every project has its own page (/project/…): Drive videos keep the tile for the player, so there the title is the link
-  const page = it.slug ? '/project/' + encodeURIComponent(it.slug) : '', full = [it.title, it.subtitle].filter(Boolean).join(' — '), drv = it.type === 'video' && driveId(it.src);
+  const page = it.slug ? '/project/' + encodeURIComponent(it.slug) : '', full = [it.title, it.subtitle].filter(Boolean).join(' — '), yt = ytId(it.src), out = U(it.link) || (yt ? U(it.src) : ''), drv = !out && it.type === 'video' && driveId(it.src);
   const altText = it.alt || full + (it.craft ? ' | ' + it.craft + ' by ' + (it.by || 'Tanjid Islam') : '');
-  const link = page && !drv ? `<a class="tl" href="${E(page)}" aria-label="${E(full || 'Project')}"></a>` : '';
+  // with a link of its own (YouTube, Behance…) a click goes straight there
+  const link = out ? `<a class="tl" href="${E(out)}" target="_blank" rel="noopener" aria-label="${E((ytId(out) ? 'Watch on YouTube: ' : 'Open: ') + (full || 'project'))}"></a>` : page && !drv ? `<a class="tl" href="${E(page)}" aria-label="${E(full || 'Project')}"></a>` : '';
   const cap = `<div class="cap"><div><b>${page && drv ? `<a href="${E(page)}">${E(it.title || 'Project')}</a>` : E(it.title)}</b><small>${E(it.subtitle)}</small></div>${it.tag ? `<span class="tag">${E(it.tag)}</span>` : ''}</div>`;
   const shape = it.shape === 'vertical' ? '9/16' : it.shape === 'horizontal' ? '16/9' : it.shape === 'square' ? '1/1' : '';
   if (it.type === 'video') {
     const style = layout === 'masonry' ? ` style="aspect-ratio:${shape || '16/9'}"` : '';
     const gid = driveId(it.src), name = [it.title, it.subtitle].filter(Boolean).join(' — ');
     // Drive does not let other sites play its videos directly: show the cover, open Drive's player on click
+    if (out && (gid || yt)) return `<div class="tile ${cls}" data-cursor="Watch"${style}><img class="art" src="${E(M(cover(it)))}" alt="${E(altText)}" loading="lazy" decoding="async" style="position:absolute;inset:0;height:100%">${PLAY}${cap}${link}</div>`;
     if (gid) return `<div class="tile ${cls}" data-cursor="Play"${style}><img class="art" src="${E(M(it.poster || it.src))}" alt="${E(altText)}" loading="lazy" decoding="async" style="position:absolute;inset:0;height:100%">${PLAY}${cap}<button type="button" class="dv-open" data-drive="${E(gid)}" data-shape="${E(it.shape || '')}" aria-label="Play ${E(name || 'video')}"></button></div>`;
     return `<div class="tile ${cls}" data-cursor="Play"${style}><video class="art" src="${E(U(it.src))}"${it.poster ? ` poster="${E(M(it.poster))}"` : ''} muted loop playsinline preload="none" aria-label="${E(altText)}"></video>${PLAY}${cap}${link}</div>`;
   }
@@ -57,10 +63,13 @@ function craft(s) {
   else if (s.layout === 'masonry') body = `<div class="wall2 rm">${shown.map(i => i === MORE ? moreTile(s) : tile(i, '', 'masonry')).join('')}</div>`;
   else if (s.layout === 'reels') {
     const h = shown.filter(i => i.shape === 'horizontal'), v = shown.filter(i => i !== MORE && i.shape !== 'horizontal');
-    if (hasTile) { if (v.length) v.splice(+s.morePos > 0 ? Math.min(+s.morePos - 1, v.length) : v.length, 0, MORE); else h.push(MORE); }
+    if (hasTile) { if (+s.morePos > 0 && v.length) v.splice(Math.min(+s.morePos - 1, v.length), 0, MORE); else (h.length % 2 || !v.length ? h : v).push(MORE); }
     body = (v.length ? `<div class="reels6">${v.map(i => draw(i, 'reel-v')).join('')}</div>` : '') + (h.length ? `<div class="wide2">${h.map(i => draw(i, '')).join('')}</div>` : '');
-  } else if (s.layout === 'bento') body = `<div class="bento">${shown.map(i => draw(i, i === MORE ? 'tall' : i.size === 'big' ? 'w2 tall' : i.size === 'wide' ? 'w2' : '')).join('')}</div>`;
-  else if (s.layout === 'feature') {
+  } else if (s.layout === 'bento') {
+    // the tile takes the space that is left in the 4 × 2 grid
+    const n = shown.filter(i => i !== MORE), big = n.some(i => i.size === 'big'), used = n.reduce((a, i) => a + (i.size === 'big' ? 4 : i.size === 'wide' ? 2 : 1), 0) % 8, fit = big ? { 4: 'w2 tall', 5: 'tall', 6: 'w2', 7: '' }[used] ?? 'w2' : 'w2';
+    body = `<div class="bento">${shown.map(i => draw(i, i === MORE ? fit : i.size === 'big' ? 'w2 tall' : i.size === 'wide' ? 'w2' : '')).join('')}</div>`;
+  } else if (s.layout === 'feature') {
     const [first, ...rest] = shown.filter(i => i !== MORE); if (hasTile) rest.splice(+s.morePos > 1 ? Math.min(+s.morePos - 2, rest.length) : rest.length, 0, MORE);
     body = `<div class="ai">${tile(first, 'ai-big')}<div>${rest.length ? `<div class="ai-grid${rest.length === 1 ? ' one' : ''}">${rest.map(i => draw(i, '')).join('')}</div>` : ''}${(s.tools || []).length ? `<div class="stack">${s.tools.map(t => `<span>${E(t)}</span>`).join('')}</div>` : ''}</div></div>`;
   } else body = `<div class="grid3">${shown.map(i => i === MORE ? moreTile(s) : tile(i)).join('')}</div>`;
@@ -176,6 +185,6 @@ function parts(C) {
 }
 
 
-const api = {parts, E, U, M, driveId};
+const api = {parts, E, U, M, driveId, ytId, cover};
 if (typeof module === 'object' && module.exports) module.exports = api; else root.TTA_CORE = api;
 })(typeof self !== 'undefined' ? self : this);

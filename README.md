@@ -46,7 +46,8 @@ Upload the new files, click **Run NPM Install**, and restart. The database is br
 
 ## Contact form
 Every message is saved in the admin under **Messages** and emailed to the address under **Contact**.
-- cPanel hosting: works without settings (it uses the hosting's own mail program). Set the website address in the SEO tab, the emails come from `website@your-domain`.
+- Easiest: get a free access key at https://web3forms.com with your email address and paste it in the admin under **Contact → Web3Forms access key**.
+- Without a key, cPanel hosting: works without settings (it uses the hosting's own mail program). Set the website address in the SEO tab, the emails come from `website@your-domain`.
 - Better delivery, or on your own computer: turn on 2-Step Verification in your Google account, create an app password (https://myaccount.google.com/apppasswords),
   then set `MAIL_USER` (your Gmail address) and `MAIL_PASSWORD` (the app password) and restart.
 - **Messages → Send me a test email** shows if it works, or why not.

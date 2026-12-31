@@ -9,7 +9,7 @@ const KEEP = 40;
 const bad = (msg, status = 400) => Object.assign(new Error(msg), { status });
 
 const SECTION_FIELDS = ['id', '_id', 'title', 'visible', 'items'];
-const TEXTS = { src: 4000, poster: 4000, title: 255, subtitle: 255, tag: 120, shape: 20, size: 20, details: 15000, alt: 255, seoTitle: 255, seoDescription: 500, keyword: 120, ogImage: 4000 };
+const TEXTS = { src: 4000, poster: 4000, title: 255, subtitle: 255, tag: 120, shape: 20, size: 20, details: 15000, alt: 255, seoTitle: 255, seoDescription: 500, keyword: 120, ogImage: 4000, link: 4000 };
 const LABELS = { src: 'image or video link', seoTitle: 'SEO title', seoDescription: 'SEO description', ogImage: 'share image', keyword: 'focus keyword', alt: 'image description' };
 const slugify = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\p{M}]+/gu, '-').replace(/^-+|-+$/g, '').normalize('NFC').slice(0, 120).replace(/-+$/, '');
 
@@ -89,7 +89,7 @@ async function importSeed() {
   await sequelize.transaction(async transaction => { await writeDb(C, transaction); await Setting.bulkCreate([{ key: '_rev', value: 1 }, { key: '_schema', value: SCHEMA }], { transaction }); });
 }
 /* Websites that are already running get new features added to their own content, once. Nothing the owner wrote is replaced. */
-const SCHEMA = 3;
+const SCHEMA = 4;
 async function upgrade() {
   const now = await Setting.findByPk('_schema'); if (now && now.value >= SCHEMA) return;
   const seed = JSON.parse(await fs.readFile(SEED, 'utf8'));
@@ -107,6 +107,7 @@ async function upgrade() {
       const socials = Array.isArray(C.socials) ? [...C.socials] : [];
       if (!socials.some(s => s.network === 'threads')) { const i = socials.findIndex(s => s.network === 'instagram'); socials.splice(i < 0 ? socials.length : i + 1, 0, { network: 'threads', url: '' }); await put('socials', socials); }
     }
+    if (!now || now.value < 3) {
     // 3: numbers in About, "Show more" tile in every portfolio section, no budget question
     if (!(C.about || {}).stats) await put('about', { ...C.about, stats: seed.about.stats });
     if (C.contact && C.contact.budgets) { const { budgets: _, ...contact } = C.contact; await put('contact', contact); }
@@ -116,6 +117,9 @@ async function upgrade() {
       if (['reels', 'bento', 'feature'].includes(o.layout)) o.morePos = ''; // had no effect in these layouts until now: the tile goes last
       delete o.moreLabel; await row.update({ options: o }, { transaction });
     }
+    }
+    // 4: every section shows four pieces, then "Show more"
+    for (const row of await Section.findAll({ transaction })) await row.update({ options: { ...row.options, limit: '4', morePos: '' } }, { transaction });
     await put('_schema', SCHEMA);
     await rev.update({ value: +rev.value + 1 }, { transaction });
   });

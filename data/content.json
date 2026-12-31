@@ -120,8 +120,8 @@
           }
         ],
         "tools": [],
-        "limit": 7,
-        "morePos": 7,
+        "limit": "4",
+        "morePos": "",
         "moreTileLabel": "Show more"
       },
       {
@@ -145,7 +145,8 @@
           }
         ],
         "tools": [],
-        "morePos": ""
+        "morePos": "",
+        "limit": "4"
       },
       {
         "id": "motion",
@@ -168,7 +169,8 @@
           }
         ],
         "tools": [],
-        "morePos": ""
+        "morePos": "",
+        "limit": "4"
       },
       {
         "id": "ai",
@@ -197,7 +199,8 @@
             "size": "normal"
           }
         ],
-        "morePos": ""
+        "morePos": "",
+        "limit": "4"
       }
     ]
   },

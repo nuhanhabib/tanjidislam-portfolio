@@ -44,7 +44,7 @@ const Project = sequelize.define('Project', {
   shape: { type: T.STRING(20), defaultValue: 'auto' }, size: { type: T.STRING(20), defaultValue: 'normal' }, published: { type: T.BOOLEAN, defaultValue: true },
   details: T.TEXT, slug: { type: T.STRING(160), unique: 'project_slug' }, alt: { type: T.STRING(255), defaultValue: '' },
   seoTitle: { type: T.STRING(255), defaultValue: '' }, seoDescription: { type: T.STRING(500), defaultValue: '' }, keyword: { type: T.STRING(120), defaultValue: '' },
-  ogImage: T.TEXT, noindex: { type: T.BOOLEAN, defaultValue: false },
+  ogImage: T.TEXT, link: T.TEXT, noindex: { type: T.BOOLEAN, defaultValue: false },
 }, { tableName: 'projects' });
 const OldSlug = sequelize.define('OldSlug', { slug: { type: T.STRING(160), primaryKey: true } }, { tableName: 'old_slugs', updatedAt: false });
 const Upload = sequelize.define('Upload', { name: { type: T.STRING(190), unique: 'upload_name' }, mime: T.STRING(80), bytes: T.INTEGER, data: T.BLOB('long') }, { tableName: 'uploads', updatedAt: false });
@@ -65,6 +65,8 @@ function ready() {
       if (!got || +got.ok !== 1) throw new Error('Another copy of the website is setting up the database. Try again in a moment.');
       try {
         await sequelize.sync();
+        // sync() makes new tables but not new columns in old ones
+        const q = sequelize.getQueryInterface(); if (!(await q.describeTable('projects')).link) await q.addColumn('projects', 'link', { type: T.TEXT });
         if (!(await Setting.findByPk('_rev'))) await require('./store.js').importSeed();
         else await require('./store.js').upgrade();
       } finally { await sequelize.query("SELECT RELEASE_LOCK(CONCAT('ti_setup_', DATABASE()))", { transaction }); }

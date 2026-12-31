@@ -304,16 +304,27 @@ function init(C) {
   d.addEventListener('click', e => { if (dr.classList.contains('open') && !dr.contains(e.target)) toggle(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && dr.classList.contains('open')) { toggle(false); mb.focus(); } });
 
+  $('donebtn').onclick = () => { $('done').hidden = true; $('form').hidden = false; $('fn').focus({preventScroll: true}); };
   // contact form → our own server, which emails it to the owner
   $('form').onsubmit = async e => { e.preventDefault(); let ok = true; const f = e.target, btn = f.querySelector('button[type=submit]'), say = $('sent'); if (btn.disabled) return;
     [['fn', v => v.trim().length > 1], ['fe', v => /^\S+@\S+\.\S+$/.test(v.trim())]].forEach(([id, t]) => { const el = $(id), good = t(el.value); el.closest('.f').classList.toggle('bad', !good); el.setAttribute('aria-invalid', !good); if (!good && ok) { el.focus(); ok = false; } });
     if (!ok) return;
     const needs = [...f.querySelectorAll('input[name=need]:checked')].map(i => i.value), name = $('fn').value.trim(), label = btn.textContent;
     btn.disabled = true; btn.textContent = 'Sending…'; say.style.display = 'none';
+    const mail = $('fe').value.trim(), message = $('fm').value, trap = $('fw').value, key = String((C.contact || {}).web3key || '').trim();
+    let delivered = false;
+    if (key && !trap) try { // Web3Forms only accepts messages straight from the visitor's browser
+      const r = await fetch('https://api.web3forms.com/submit', {method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined, headers: {'Content-Type': 'application/json', Accept: 'application/json'},
+        body: JSON.stringify({access_key: key, subject: 'New project message from ' + name, from_name: ((C.seo || {}).siteName || 'Website') + ' website', name, email: mail, needs: needs.join(', ') || '-', message: message || '(no message)'})});
+      delivered = r.ok && (await r.json()).success === true;
+    } catch {}
     try {
-      const r = await fetch('/api/contact', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, email: $('fe').value.trim(), needs, message: $('fm').value, website: $('fw').value})});
-      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '');
-      say.className = 'sent'; say.textContent = `Thank you, ${name}. Your message has been sent. I'll reply to your email soon.`; f.reset();
+      try {
+        const r = await fetch('/api/contact', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, email: mail, needs, message, website: trap, delivered})});
+        const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '');
+      } catch (err) { if (!delivered) throw err; } // it already reached the inbox
+      $('donetext').textContent = `Thanks, ${name.split(/\s+/)[0]}. Your message is on its way to me and I'll reply to ${mail}.`;
+      f.reset(); f.hidden = true; $('done').hidden = false; $('done').focus({preventScroll: true});
     } catch (err) { // keep what they wrote and offer another way
       const to = (C.contact || {}).email; say.className = 'sent no'; say.textContent = (err instanceof TypeError || !err.message ? 'Your message could not be sent.' : err.message) + ' ';
       if (to) { const a = d.createElement('a'); a.textContent = 'Email me instead'; a.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('New project message from ' + name)}&body=${encodeURIComponent(`Needs: ${needs.join(', ')}\n\n${$('fm').value}`)}`; say.appendChild(a); }

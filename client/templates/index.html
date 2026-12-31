@@ -414,6 +414,13 @@ fieldset.f{border:0}
 .pills span{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:var(--r-pill);border:1px solid var(--line-strong);font-size:14px;transition:background var(--t-fast),color var(--t-fast)}
 .pills input:checked+span{background:var(--ember);border-color:var(--ember);color:var(--cream)}
 .pills input:focus-visible+span{outline:2px solid var(--amber);outline-offset:3px}
+.done{align-self:center;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(32px,4vw,56px) 24px;border-radius:26px;background:rgba(0,0,0,.35);border:1px solid rgba(243,233,228,.14);outline:0}
+.done[hidden],#form[hidden]{display:none}
+.done-ok{width:68px;height:68px;border-radius:50%;background:var(--grad-btn,#9B1F1C);display:grid;place-items:center;animation:doneok .5s cubic-bezier(.2,1.6,.35,1)}
+.done-ok svg{width:32px;height:32px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@keyframes doneok{from{transform:scale(0)}}
+.done h3{font-size:28px;letter-spacing:-.02em;margin:20px 0 8px}
+.done p{color:var(--text-2);max-width:380px;margin:0 0 26px;overflow-wrap:anywhere}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .sent.no{background:rgba(255,107,90,.12);border-color:rgba(255,107,90,.45);color:#FFB4A8}.sent a{color:inherit;text-decoration:underline}
 #form button[disabled]{opacity:.65;cursor:progress}
@@ -740,7 +747,7 @@ footer{background:var(--ivory)}
 .more-tile b{font:700 clamp(22px,2.2vw,30px)/1.05 var(--display);letter-spacing:-.02em}
 .more-tile small{font-size:13.5px;color:#E7B5AC}
 .more-tile .mt-go{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#F3E9E4;color:#8A1A18;margin-top:6px;transition:transform .35s var(--ease-out)}
-.bento .more-tile{aspect-ratio:auto}.reels6 .more-tile{aspect-ratio:9/16}.wide2 .more-tile{aspect-ratio:16/9}.grid3 .more-tile{aspect-ratio:4/3}.ai-grid .more-tile{aspect-ratio:1}.ai-grid.one{grid-template-columns:minmax(0,1fr)}.ai-grid.one .more-tile{aspect-ratio:16/9}
+.bento .more-tile{aspect-ratio:auto}.bento .more-tile:not(.tall) .mt-ic{display:none}.bento .more-tile:not(.tall) .mt-in{gap:6px;padding:12px}.reels6 .more-tile{aspect-ratio:9/16}.wide2 .more-tile{aspect-ratio:16/9}.grid3 .more-tile{aspect-ratio:4/3}.ai-grid .more-tile{aspect-ratio:1}.ai-grid.one{grid-template-columns:minmax(0,1fr)}.ai-grid.one .more-tile{aspect-ratio:16/9}
 .reels6 .more-tile b{font-size:clamp(18px,1.7vw,24px)}.reels6 .more-tile .mt-in{padding:12px}
 .more-tile:hover .mt-go{transform:translateX(4px) rotate(-45deg)}
 .sound-pill{position:absolute;z-index:6;left:50%;bottom:clamp(70px,9vh,96px);transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:rgba(9,3,3,.62);border:1px solid rgba(243,233,228,.28);color:#F3E9E4;font:600 14px var(--body);backdrop-filter:blur(10px);cursor:pointer}
@@ -1270,6 +1277,11 @@ body.chat-open .ask-pill{opacity:0;pointer-events:none;transition-delay:0s}
         <button class="btn btn-fire" type="submit">Send message</button>
         <div class="sent" id="sent" role="status"></div>
       </form>
+      <div class="done" id="done" role="status" tabindex="-1" hidden>
+        <span class="done-ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <h3>Message sent</h3><p id="donetext"></p>
+        <button type="button" class="btn btn-fire" id="donebtn">Done</button>
+      </div>
     </div>
   </div>
 </section>
