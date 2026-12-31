@@ -27,7 +27,6 @@ function boot(C) {
   const CT = C.contact || {}, P = C.profile || {};
   const waNum = String(CT.whatsapp || '').replace(/\D/g, '');
   const waDirect = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(A.waText || "Hi Tanjid! I found you on your website and I'd like to talk about a project.")}` : '#contact';
-  const budgets = (CT.budgets && CT.budgets.length) ? CT.budgets : ['Under $100', '$100 – $300', '$300 – $1,000', '$1,000+'];
   d.body.classList.add('has-dock');
 
   /* ---------- markup ---------- */

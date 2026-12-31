@@ -9,11 +9,12 @@
     "setup": "node scripts/setup-db.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "dependencies": {
     "dotenv": "^16.6.1",
     "mysql2": "^3.27.0",
+    "nodemailer": "^11.4.1",
     "sequelize": "^6.37.8"
   }
 }

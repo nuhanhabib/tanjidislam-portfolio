@@ -225,7 +225,7 @@ function init(C) {
       else {
         box.classList.add('anim');
         const see = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; see.disconnect(); box.classList.add('seen'); setTimeout(() => { go = true; wake(); }, 950); }, {threshold: .2});
-        see.observe(photo);
+        see.observe(photo); see.observe(box.querySelector('.abx-text')); // on phones the text comes first
         addEventListener('scroll', wake, {passive: true});
       }
     }
@@ -304,15 +304,21 @@ function init(C) {
   d.addEventListener('click', e => { if (dr.classList.contains('open') && !dr.contains(e.target)) toggle(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && dr.classList.contains('open')) { toggle(false); mb.focus(); } });
 
-  // contact form → opens the visitor's email app with the message filled in
-  $('form').onsubmit = e => { e.preventDefault(); let ok = true;
-    [['fn', v => v.trim().length > 1], ['fe', v => /^\S+@\S+\.\S+$/.test(v)]].forEach(([id, t]) => { const el = $(id), good = t(el.value); el.closest('.f').classList.toggle('bad', !good); el.setAttribute('aria-invalid', !good); if (!good && ok) { el.focus(); ok = false; } });
+  // contact form → our own server, which emails it to the owner
+  $('form').onsubmit = async e => { e.preventDefault(); let ok = true; const f = e.target, btn = f.querySelector('button[type=submit]'), say = $('sent'); if (btn.disabled) return;
+    [['fn', v => v.trim().length > 1], ['fe', v => /^\S+@\S+\.\S+$/.test(v.trim())]].forEach(([id, t]) => { const el = $(id), good = t(el.value); el.closest('.f').classList.toggle('bad', !good); el.setAttribute('aria-invalid', !good); if (!good && ok) { el.focus(); ok = false; } });
     if (!ok) return;
-    const f = e.target, needs = [...f.querySelectorAll('input[name=need]:checked')].map(i => i.value).join(', ');
-    const body = `Name: ${$('fn').value}\nEmail: ${$('fe').value}\nNeeds: ${needs}\nBudget: ${$('fb').value}\n\n${$('fm').value}`;
-    const to = (C.contact || {}).email;
-    $('sent').style.display = 'block';
-    if (to) location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('New project inquiry from ' + $('fn').value)}&body=${encodeURIComponent(body)}`;
+    const needs = [...f.querySelectorAll('input[name=need]:checked')].map(i => i.value), name = $('fn').value.trim(), label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Sending…'; say.style.display = 'none';
+    try {
+      const r = await fetch('/api/contact', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, email: $('fe').value.trim(), needs, message: $('fm').value, website: $('fw').value})});
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || '');
+      say.className = 'sent'; say.textContent = `Thank you, ${name}. Your message has been sent. I'll reply to your email soon.`; f.reset();
+    } catch (err) { // keep what they wrote and offer another way
+      const to = (C.contact || {}).email; say.className = 'sent no'; say.textContent = (err instanceof TypeError || !err.message ? 'Your message could not be sent.' : err.message) + ' ';
+      if (to) { const a = d.createElement('a'); a.textContent = 'Email me instead'; a.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('New project message from ' + name)}&body=${encodeURIComponent(`Needs: ${needs.join(', ')}\n\n${$('fm').value}`)}`; say.appendChild(a); }
+    }
+    say.style.display = 'block'; btn.disabled = false; btn.textContent = label;
   };
 }
 

@@ -48,6 +48,7 @@ const Project = sequelize.define('Project', {
 }, { tableName: 'projects' });
 const OldSlug = sequelize.define('OldSlug', { slug: { type: T.STRING(160), primaryKey: true } }, { tableName: 'old_slugs', updatedAt: false });
 const Upload = sequelize.define('Upload', { name: { type: T.STRING(190), unique: 'upload_name' }, mime: T.STRING(80), bytes: T.INTEGER, data: T.BLOB('long') }, { tableName: 'uploads', updatedAt: false });
+const Message = sequelize.define('Message', { name: T.STRING(120), email: T.STRING(200), needs: T.STRING(800), message: T.TEXT, emailed: { type: T.BOOLEAN, defaultValue: false }, problem: { type: T.STRING(300), defaultValue: '' }, seen: { type: T.BOOLEAN, defaultValue: false } }, { tableName: 'messages', updatedAt: false });
 const Revision = sequelize.define('Revision', { content: T.TEXT('long') }, { tableName: 'revisions', updatedAt: false });
 Section.hasMany(Project, { foreignKey: { name: 'sectionId', allowNull: false }, onDelete: 'CASCADE' });
 Project.belongsTo(Section, { foreignKey: 'sectionId' });
@@ -79,4 +80,4 @@ function explain(e) {
   if (/caching_sha2_password.*public key/i.test((e && e.message) || '')) return 'this database needs a secure connection: set DB_SSL=true';
   return { NO_DB: 'no database settings', ECONNREFUSED: 'MySQL is not running at this address', ENOTFOUND: 'the database host name was not found', ETIMEDOUT: 'the database did not answer', ER_ACCESS_DENIED_ERROR: 'wrong database user or password', ER_DBACCESS_DENIED_ERROR: 'this user may not use this database', ER_BAD_DB_ERROR: 'the database does not exist yet, run: npm run setup' }[code] || (e && e.message) || 'unknown error';
 }
-module.exports = { sequelize, configured, ready, createDatabase, explain, Admin, Setting, Section, Project, OldSlug, Upload, Revision };
+module.exports = { sequelize, configured, ready, createDatabase, explain, Admin, Setting, Section, Project, OldSlug, Upload, Revision, Message };

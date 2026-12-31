@@ -41,32 +41,31 @@ function tile(it, cls = '', layout = '') {
 }
 
 const MORE = {};
-function moreTile(s) {
-  const url = U(s.moreUrl), be = /behance/i.test(url);
-  return `<a class="tile more-tile" href="${E(url)}" target="_blank" rel="noopener" data-cursor="Open"><span class="mt-in">${icon(be ? 'be' : 'arrow', 'i mt-ic')}<b>${E(s.moreTileLabel || 'Show more')}</b><small>${be ? 'See all my work on Behance' : 'See all my work'}</small><span class="mt-go">${icon('arrow')}</span></span></a>`;
+function moreTile(s, cls = '') {
+  const url = U(s.moreUrl), be = /behance\.net/i.test(url), yt = /youtube\.com|youtu\.be/i.test(url), list = yt && /[?&]list=/.test(url);
+  return `<a class="tile more-tile ${cls}" href="${E(url)}" target="_blank" rel="noopener" data-cursor="Open"><span class="mt-in">${icon(be ? 'be' : yt ? 'yt' : 'arrow', 'i mt-ic')}<b>${E(s.moreTileLabel || 'Show more')}</b><small>${be ? 'See all my work on Behance' : list ? 'Watch the playlist on YouTube' : yt ? 'See all my work on YouTube' : 'See all my work'}</small><span class="mt-go">${icon('arrow')}</span></span></a>`;
 }
 function craft(s) {
   const items = (s.items || []).filter(i => i && i.src);
   const count = s.count || `${items.length} ${items.length === 1 ? 'piece' : 'pieces'}`;
-  // optional: show only the first N items and put a "Show more" tile (linking to moreUrl) at a chosen position
-  const limit = +s.limit > 0 ? +s.limit : 0, hasTile = !!(limit && U(s.moreUrl));
+  // a section with a link gets a "Show more" tile, last or at a chosen position; optional: show only the first N items
+  const limit = +s.limit > 0 ? +s.limit : 0, hasTile = !!U(s.moreUrl), draw = (i, cls, craftCls) => i === MORE ? moreTile(s, cls) : tile(i, cls, craftCls);
   const shown = limit ? items.slice(0, limit) : items.slice();
   if (hasTile) shown.splice(Math.min(Math.max((+s.morePos || shown.length + 1) - 1, 0), shown.length), 0, MORE);
   let body = '';
   if (!items.length) body = `<div class="empty-note">No work added to this section yet.</div>`;
   else if (s.layout === 'masonry') body = `<div class="wall2 rm">${shown.map(i => i === MORE ? moreTile(s) : tile(i, '', 'masonry')).join('')}</div>`;
   else if (s.layout === 'reels') {
-    const v = items.filter(i => i.shape !== 'horizontal'), h = items.filter(i => i.shape === 'horizontal');
-    body = (v.length ? `<div class="reels6">${v.map(i => tile(i, 'reel-v')).join('')}</div>` : '') + (h.length ? `<div class="wide2">${h.map(i => tile(i)).join('')}</div>` : '');
-  } else if (s.layout === 'bento') body = `<div class="bento">${items.map(i => tile(i, i.size === 'big' ? 'w2 tall' : i.size === 'wide' ? 'w2' : '')).join('')}</div>`;
+    const h = shown.filter(i => i.shape === 'horizontal'), v = shown.filter(i => i !== MORE && i.shape !== 'horizontal');
+    if (hasTile) { if (v.length) v.splice(+s.morePos > 0 ? Math.min(+s.morePos - 1, v.length) : v.length, 0, MORE); else h.push(MORE); }
+    body = (v.length ? `<div class="reels6">${v.map(i => draw(i, 'reel-v')).join('')}</div>` : '') + (h.length ? `<div class="wide2">${h.map(i => draw(i, '')).join('')}</div>` : '');
+  } else if (s.layout === 'bento') body = `<div class="bento">${shown.map(i => draw(i, i === MORE ? 'tall' : i.size === 'big' ? 'w2 tall' : i.size === 'wide' ? 'w2' : '')).join('')}</div>`;
   else if (s.layout === 'feature') {
-    const [first, ...rest] = items;
-    body = `<div class="ai">${tile(first, 'ai-big')}<div>${rest.length ? `<div class="ai-grid">${rest.map(i => tile(i)).join('')}</div>` : ''}${(s.tools || []).length ? `<div class="stack">${s.tools.map(t => `<span>${E(t)}</span>`).join('')}</div>` : ''}</div></div>`;
+    const [first, ...rest] = shown.filter(i => i !== MORE); if (hasTile) rest.splice(+s.morePos > 1 ? Math.min(+s.morePos - 2, rest.length) : rest.length, 0, MORE);
+    body = `<div class="ai">${tile(first, 'ai-big')}<div>${rest.length ? `<div class="ai-grid${rest.length === 1 ? ' one' : ''}">${rest.map(i => draw(i, '')).join('')}</div>` : ''}${(s.tools || []).length ? `<div class="stack">${s.tools.map(t => `<span>${E(t)}</span>`).join('')}</div>` : ''}</div></div>`;
   } else body = `<div class="grid3">${shown.map(i => i === MORE ? moreTile(s) : tile(i)).join('')}</div>`;
   if (s.layout !== 'feature' && (s.tools || []).length) body += `<div class="stack">${s.tools.map(t => `<span>${E(t)}</span>`).join('')}</div>`;
-  const tilePlaced = hasTile && (s.layout === 'masonry' || !['reels', 'bento', 'feature'].includes(s.layout));
-  const more = !tilePlaced && s.moreLabel && U(s.moreUrl) ? `<div class="more"><a href="${E(U(s.moreUrl))}" target="_blank" rel="noopener" class="btn btn-line">${/behance/i.test(s.moreUrl) ? icon('be') : icon('arrow')}${E(s.moreLabel)}</a></div>` : '';
-  return `<article class="craft" id="${E(s.id)}"><div class="craft-head"><h3><span class="count">${E(count)}</span>${E(s.title)}</h3><p>${E(s.description)}</p></div>${body}${more}</article>`;
+  return `<article class="craft" id="${E(s.id)}"><div class="craft-head"><h3><span class="count">${E(count)}</span>${E(s.title)}</h3><p>${E(s.description)}</p></div>${body}</article>`;
 }
 
 function parts(C) {
@@ -153,6 +152,9 @@ function parts(C) {
   txt('abname', P.name); txt('abloc', P.location); txt('abstatus', P.status);
   set('abhead', `<span class="label">${E(AB.label)}</span><h2 class="h2" id="ab-title">${accentTitle(AB.title, AB.accent)}</h2>`);
   set('abbio', String(AB.bio || '').split(/\n\s*\n/).filter(p => p.trim()).map(p => `<p class="lede">${E(p.trim())}</p>`).join(''));
+  const st = (AB.stats || []).filter(x => String(x.value || '').trim());
+  set('abstats', st.map(x => `<li><b${String(x.value).trim().length > 5 ? ' class="long"' : ''}>${E(String(x.value).trim()).replace(/\+/g, '<i>+</i>')}</b><span>${E(x.label)}</span></li>`).join(''));
+  attr('abstats', 'hidden', !st.length);
   set('timeline', (AB.timeline || []).map(t => `<li class="stop"><span class="stop-logo" aria-hidden="true">${U(t.logo) ? `<img src="${E(M(t.logo, 240))}" alt="" loading="lazy">` : E(String(t.title || '').trim().charAt(0).toUpperCase())}</span><div><time>${E(t.time)}</time><h3>${E(t.title)}</h3><p>${E(t.role)}</p></div></li>`).join(''));
   attr('timeline', 'hidden', !(AB.timeline || []).length);
   set('tools', (AB.tools || []).map(t => `<span>${E(t)}</span>`).join(''));
@@ -162,7 +164,6 @@ function parts(C) {
   txt('ctlede', CT.lede);
   set('channels', (CT.channels || []).filter(c => c.value).map(c => `<a href="${E(U(c.url) || '#')}" target="_blank" rel="noopener"><span class="ic">${icon(c.icon || 'globe')}</span><div><small>${E(c.label)}</small>${E(c.value)}</div>${icon('arrow', 'i go')}</a>`).join(''));
   set('needs', (CT.needs || []).map((n, i) => `<label><input type="checkbox" name="need" value="${E(n)}"${i === 0 ? ' checked' : ''}><span>${E(n)}</span></label>`).join(''));
-  set('fb', (CT.budgets || []).map(x => `<option>${E(x)}</option>`).join(''));
   attr('wa', 'href', waLink(CT.whatsapp) || '#contact'); attr('wa', 'hidden', !waLink(CT.whatsapp));
 
   // footer

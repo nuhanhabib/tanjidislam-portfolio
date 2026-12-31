@@ -385,7 +385,7 @@ const PANES = {
       box('Section heading', null, fields(C.portfolio, [{ key: 'label', label: 'Small label' }, { key: 'title', label: 'Title' }, { key: 'accent', label: 'Red serif words' }, { key: 'lede', label: 'Intro text', type: 'textarea', rows: 3 }])),
       box('Work sections', 'Graphic design, Video editing, Motion design, AI work — add new sections, rename, reorder or delete them. Open a section to add posters and videos.',
         listEditor(secs, { cardClass: 'sec-card', title: s => s.title, subtitle: s => `${(s.items || []).length} items · ${s.layout}${s.visible === false ? ' · hidden' : ''}`, addLabel: 'Add new section', empty: 'No sections. Add one to show work.',
-          make: () => ({ id: uniqueId('new-section', secs), title: 'New section', icon: 'spark', count: '', description: '', layout: 'grid', visible: true, moreLabel: '', moreUrl: '', tools: [], items: [] }),
+          make: () => ({ id: uniqueId('new-section', secs), title: 'New section', icon: 'spark', count: '', description: '', layout: 'grid', visible: true, moreUrl: '', tools: [], items: [] }),
           onDuplicate: c => { c.title += ' copy'; c.id = uniqueId(c.title, secs); },
           render: (s, redraw) => el('div', {},
             fields(s, [
@@ -394,9 +394,9 @@ const PANES = {
               { key: 'layout', label: 'Layout', type: 'select', options: [['masonry', 'Poster wall (masonry)'], ['reels', 'Reels row + wide videos'], ['bento', 'Bento grid'], ['feature', 'One big + small grid'], ['grid', 'Simple 3-column grid']], help: 'Re-open the site after saving to see the new layout.' },
               { key: 'count', label: 'Count label (optional)', placeholder: 'Leave empty to count automatically' },
               { key: 'description', label: 'Description', type: 'textarea', rows: 2 },
-              { key: 'moreLabel', label: '"See more" button text', placeholder: 'e.g. More on Behance' }, { key: 'moreUrl', label: '"See more" link (e.g. your Behance)' },
+              { key: 'moreUrl', label: '"Show more" link', full: true, placeholder: 'https://www.youtube.com/playlist?list=…', help: 'Where the red "Show more" tile goes: a YouTube playlist, your Behance, or any page. For a playlist, open it on YouTube, press Share and copy the link. Empty = no tile.' },
               { key: 'limit', label: 'Show only this many items', placeholder: 'Empty = show all', help: 'The rest stay saved here but are hidden on the site.' },
-              { key: 'morePos', label: '"Show more" tile position', placeholder: 'e.g. 7', help: 'Needs a limit and a link. Works with Poster wall and 3-column grid.' },
+              { key: 'morePos', label: '"Show more" tile position', placeholder: 'e.g. 7', help: 'Empty = after the last item.' },
               { key: 'moreTileLabel', label: '"Show more" tile text', placeholder: 'Show more' },
               { key: 'tools', label: 'Tools shown under the work', type: 'tags' },
               { key: 'visible', label: 'Show this section on the website', type: 'bool', defaultTrue: true },
@@ -431,14 +431,16 @@ const PANES = {
   ] },
   about: { title: 'About', render: () => [
     box('About text', 'Leave an empty line between paragraphs.', fields(C.about, [{ key: 'label', label: 'Small label' }, { key: 'title', label: 'Title' }, { key: 'accent', label: 'Red serif words' }, { key: 'bio', label: 'Bio', type: 'textarea', rows: 9 }, { key: 'tools', label: 'Tools', type: 'tags' }])),
+    box('Numbers', 'The big numbers next to your photo. Change, add, reorder or delete them as you like. The big part can be a number or a word: "2+", "AI", "Adobe".', listEditor(C.about.stats, { title: s => `${s.value || ''} ${s.label || ''}`.trim(), addLabel: 'Add number', make: () => ({ value: '', label: '' }),
+      render: s => fields(s, [{ key: 'value', label: 'Big number or word', placeholder: 'e.g. 50+ or Adobe' }, { key: 'label', label: 'Small text under it', placeholder: 'e.g. Projects or Expert' }]) })),
     box('Career journey (the road)', 'Each entry is a stop on the road, in this order: first one left, next one right, and so on.', listEditor(C.about.timeline, { title: t => t.title, subtitle: t => t.time, thumb: t => t.logo, addLabel: 'Add stop', make: () => ({ time: '', title: '', role: '', logo: '' }), render: (t, redraw) => fields(t, [{ key: 'logo', label: 'Logo (optional)', type: 'media', accept: 'image', help: 'Without a logo the first letter is shown.', onChange: redraw }, { key: 'time', label: 'Dates', placeholder: 'Jan 2026 – now' }, { key: 'title', label: 'Company / place' }, { key: 'role', label: 'Role', full: true }]) })),
   ] },
   contact: { title: 'Contact', render: () => [
     box('Contact section', null, fields(C.contact, [{ key: 'title', label: 'Title' }, { key: 'accent', label: 'Red serif words' }, { key: 'lede', label: 'Intro text', type: 'textarea', rows: 3 },
-      { key: 'email', label: 'Email (form messages go here)' }, { key: 'whatsapp', label: 'WhatsApp number', help: 'With country code, e.g. +880 1862-325906. Used by the WhatsApp buttons.' }])),
+      { key: 'email', label: 'Email (form messages arrive here)' }, { key: 'whatsapp', label: 'WhatsApp number', help: 'With country code, e.g. +880 1862-325906. Used by the WhatsApp buttons.' }])),
     box('Contact cards', 'The clickable rows next to the form.', listEditor(C.contact.channels, { title: c => c.label, subtitle: c => c.value, addLabel: 'Add contact card', make: () => ({ icon: 'globe', label: '', value: '', url: '' }),
       render: c => fields(c, [{ key: 'label', label: 'Label' }, { key: 'value', label: 'Shown text' }, { key: 'url', label: 'Link', placeholder: 'mailto:… or https://…' }, { key: 'icon', label: 'Icon', type: 'select', options: [...ICONS, 'in', 'be', 'yt', 'fb', 'ig', 'tg', 'x2'] }]) })),
-    box('Form options', null, fields(C.contact, [{ key: 'needs', label: '"What do you need?" choices', type: 'tags' }, { key: 'budgets', label: 'Budget choices', type: 'tags' }])),
+    box('Form options', null, fields(C.contact, [{ key: 'needs', label: '"What do you need?" choices', type: 'tags' }])),
     box('Message Tanjid button', 'The round mascot button, the "Message Tanjid" pill and the greeting pop-up in the bottom-right corner. All of them open WhatsApp with your number above.', fields(C.assistant, [
       { key: 'enabled', label: 'Show the button and the pop-up', type: 'bool', defaultTrue: true },
       { key: 'label', label: 'Button name', placeholder: 'Message Tanjid' },
@@ -457,6 +459,24 @@ const PANES = {
     box('Footer text', null, fields(C.footer, [{ key: 'copyright', label: 'Copyright' }, { key: 'tagline', label: 'Tagline' }, { key: 'showSocials', label: 'Show social icons', type: 'bool', defaultTrue: true }])),
     box('Footer links', null, listEditor(C.footer.links, { title: l => l.label, subtitle: l => l.url, addLabel: 'Add link', make: () => ({ label: '', url: '' }), render: l => fields(l, [{ key: 'label', label: 'Text' }, { key: 'url', label: 'Link', placeholder: '#contact or https://…' }]) })),
   ] },
+  messages: { title: 'Messages', render: () => {
+    const list = el('div', { class: 'list' }, el('div', { class: 'empty' }, 'Loading…')), state = el('p', { class: 'sub', style: 'margin:0 0 14px' });
+    const load = () => api('/api/messages').then(({ mailReady, messages }) => {
+      setUnread(messages.filter(m => !m.seen).length);
+      state.textContent = mailReady ? `New messages are also emailed to ${C.contact.email || '(no address yet, see Contact)'}.` : 'Messages are saved here, but emailing them is not set up yet. Add MAIL_USER and MAIL_PASSWORD on the server (see README), then restart.';
+      list.replaceChildren(...(messages.length ? messages.map(m => {
+        const row = el('details', { class: 'item prow mailrow' + (m.seen ? '' : ' new') }, el('summary', {}, el('span', { class: 'dot ' + (m.seen ? 'off' : 'bad') }), el('b', {}, m.name), el('small', {}, m.email), el('span', { class: 'n' }, new Date(m.createdAt).toLocaleString())),
+          el('div', { class: 'item-b' }, m.needs ? el('p', {}, el('b', {}, 'Needs: '), m.needs) : null, el('p', { style: 'white-space:pre-wrap;overflow-wrap:anywhere' }, m.message || '(no message)'),
+            m.emailed ? null : el('p', { class: 'help', style: 'color:#9B1F1C' }, m.problem || 'This message was not emailed.'),
+            el('div', { class: 'list-foot' }, el('a', { class: 'btn sm fire', href: `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: your message to ' + (C.profile.name || 'me'))}` }, 'Reply by email'),
+              el('button', { class: 'btn sm', onclick: async () => { if (!confirm(`Delete the message from ${m.name}? This cannot be undone.`)) return; try { await api('/api/messages?id=' + m.id, { method: 'DELETE' }); load(); } catch (e) { toast(e.message, true); } } }, 'Delete'))));
+        row.addEventListener('toggle', () => { if (!row.open || m.seen) return; m.seen = true; row.classList.remove('new'); row.querySelector('.dot').className = 'dot off'; setUnread(unread - 1); api('/api/messages', { method: 'PUT', body: JSON.stringify({ id: m.id, seen: true }) }).catch(() => {}); });
+        return row; }) : [el('div', { class: 'empty' }, 'No messages yet. They appear here when someone uses the contact form.')]));
+    }).catch(e => { if (e.message !== 'auth') list.replaceChildren(el('div', { class: 'empty' }, e.message)); });
+    load();
+    const test = el('button', { class: 'btn sm', onclick: async () => { test.disabled = true; test.textContent = 'Sending…'; try { await api('/api/mail-test', { method: 'POST' }); toast('Test email sent to ' + C.contact.email + '. Look in Spam too.'); } catch (e) { toast(e.message, true); } test.disabled = false; test.textContent = 'Send me a test email'; } }, 'Send me a test email');
+    return [box('Messages from the contact form', null, state, list, el('div', { class: 'list-foot' }, test))];
+  } },
   settings: { title: 'Settings', render: () => {
     const cur = el('input', { type: 'password', autocomplete: 'current-password' }), nw = el('input', { type: 'password', autocomplete: 'new-password' });
     const list = el('div', { class: 'backups' }, el('div', {}, el('span', {}, 'Loading…')));
@@ -491,14 +511,15 @@ $('#libClose').onclick = () => $('#libDlg').close();
 $('#libUpload').onchange = async e => { for (const f of e.target.files) { try { await uploadWithPoster(f); } catch (er) { toast(er.message, true); } } e.target.value = ''; drawLibrary(); toast('Uploaded'); };
 
 /* ---------- shell ---------- */
-function renderTabs() { $('#tabs').replaceChildren(...Object.entries(PANES).map(([k, p]) => el('button', { class: 'tab', 'aria-current': k === current, onclick: () => { current = k; renderTabs(); renderPane(); $('#side').classList.remove('open'); scrollTo(0, 0); } }, p.title))); }
+let unread = 0; const setUnread = n => { unread = Math.max(0, n); renderTabs(); };
+function renderTabs() { $('#tabs').replaceChildren(...Object.entries(PANES).map(([k, p]) => el('button', { class: 'tab', 'aria-current': k === current, onclick: () => { current = k; renderTabs(); renderPane(); $('#side').classList.remove('open'); scrollTo(0, 0); } }, p.title, k === 'messages' && unread ? el('span', { class: 'badge-n' }, String(unread)) : null))); }
 function renderPane() { const p = PANES[current]; $('#paneTitle').textContent = p.title; $('#pane').replaceChildren(...p.render()); }
 function ensureShape() {
-  const d = { seo: {}, brand: {}, intro: {}, hero: {}, profile: {}, spotlight: { cards: [], tags: [] }, portfolio: { sections: [] }, services: { items: [], steps: [] }, clients: { logos: [] }, reviews: { label: '(Client reviews)', title: 'What clients', accent: 'say', lede: '', items: [] }, about: { timeline: [], tools: [] }, contact: { channels: [], needs: [], budgets: [] }, assistant: { enabled: true, label: 'Message Tanjid', greeting: 'Hi there! Planning a project? I can help you scope it in about two minutes.', opener: 'Hi there 👋 What are you dreaming up?', avatar: 'mascot-face.webp', head: 'mascot-face.webp', mascot: 'mascot.webp', services: ['Video editing', 'Reels & Shorts', 'Motion graphics', 'Posters & social design', 'Brand identity', 'AI video', 'Something else'], timelines: ['As soon as possible', 'Within 1–2 weeks', 'This month', "I'm flexible"] }, socials: [], footer: { links: [] } };
+  const d = { seo: {}, brand: {}, intro: {}, hero: {}, profile: {}, spotlight: { cards: [], tags: [] }, portfolio: { sections: [] }, services: { items: [], steps: [] }, clients: { logos: [] }, reviews: { label: '(Client reviews)', title: 'What clients', accent: 'say', lede: '', items: [] }, about: { timeline: [], tools: [], stats: [] }, contact: { channels: [], needs: [] }, assistant: { enabled: true, label: 'Message Tanjid', greeting: 'Hi there! Planning a project? I can help you scope it in about two minutes.', opener: 'Hi there 👋 What are you dreaming up?', avatar: 'mascot-face.webp', head: 'mascot-face.webp', mascot: 'mascot.webp', services: ['Video editing', 'Reels & Shorts', 'Motion graphics', 'Posters & social design', 'Brand identity', 'AI video', 'Something else'], timelines: ['As soon as possible', 'Within 1–2 weeks', 'This month', "I'm flexible"] }, socials: [], footer: { links: [] } };
   for (const [k, v] of Object.entries(d)) { if (C[k] == null) C[k] = clone(v); else if (!Array.isArray(v)) for (const [k2, v2] of Object.entries(v)) if (C[k][k2] == null) C[k][k2] = clone(v2); }
   C.portfolio.sections.forEach(s => { s.items ||= []; s.tools ||= []; if (!s.id) s.id = uniqueId(s.title, C.portfolio.sections, s); });
 }
-async function load() { C = await api('/api/content'); ensureShape(); markClean(); renderTabs(); renderPane(); }
+async function load() { C = await api('/api/content'); ensureShape(); markClean(); api('/api/messages').then(r => setUnread(r.messages.filter(m => !m.seen).length)).catch(() => {}); renderTabs(); renderPane(); }
 const skip = (k, v) => k === '_id' || k === 'slug' || (k === 'id' && typeof v === 'number') ? undefined : v;
 $('#save').onclick = async () => {
   const ids = new Set(); for (const s of C.portfolio.sections) { if (!s.id || ids.has(s.id) || RESERVED.includes(s.id)) s.id = uniqueId(s.title, C.portfolio.sections, s); ids.add(s.id); }

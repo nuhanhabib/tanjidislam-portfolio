@@ -106,7 +106,6 @@
         "count": "",
         "description": "Social media posters, ad creatives, brand identities and packaging for healthcare, real estate, interior, food and tech brands.",
         "layout": "masonry",
-        "moreLabel": "See more on Behance",
         "moreUrl": "https://www.behance.net/tanjidislam03",
         "items": [
           {
@@ -132,8 +131,7 @@
         "count": "",
         "description": "Instagram Reels, TikToks, YouTube Shorts, talking-head videos, launch videos and 3D walkthroughs, cut so people keep watching past the first three seconds.",
         "layout": "reels",
-        "moreLabel": "",
-        "moreUrl": "",
+        "moreUrl": "https://www.youtube.com/@tanjidislam03",
         "items": [
           {
             "type": "video",
@@ -146,7 +144,8 @@
             "size": "normal"
           }
         ],
-        "tools": []
+        "tools": [],
+        "morePos": ""
       },
       {
         "id": "motion",
@@ -155,8 +154,7 @@
         "count": "",
         "description": "Motion graphics for SaaS and e-commerce explainers, paper-collage ads, logo animations and plan-to-3D animation, built in After Effects.",
         "layout": "bento",
-        "moreLabel": "",
-        "moreUrl": "",
+        "moreUrl": "https://www.youtube.com/@tanjidislam03",
         "items": [
           {
             "type": "video",
@@ -169,7 +167,8 @@
             "size": "big"
           }
         ],
-        "tools": []
+        "tools": [],
+        "morePos": ""
       },
       {
         "id": "ai",
@@ -178,8 +177,7 @@
         "count": "",
         "description": "AI video and AI product ads — generated, directed, edited and finished by hand.",
         "layout": "feature",
-        "moreLabel": "",
-        "moreUrl": "",
+        "moreUrl": "https://www.youtube.com/@tanjidislam03",
         "tools": [
           "Midjourney",
           "Kling AI",
@@ -198,7 +196,8 @@
             "shape": "auto",
             "size": "normal"
           }
-        ]
+        ],
+        "morePos": ""
       }
     ]
   },
@@ -568,6 +567,24 @@
       "Photoshop",
       "Illustrator",
       "Figma"
+    ],
+    "stats": [
+      {
+        "value": "2+",
+        "label": "Years of experience"
+      },
+      {
+        "value": "50+",
+        "label": "Projects"
+      },
+      {
+        "value": "15+",
+        "label": "Clients"
+      },
+      {
+        "value": "AI",
+        "label": "Expert"
+      }
     ]
   },
   "contact": {
@@ -607,13 +624,6 @@
       "Motion design",
       "Graphic design",
       "AI visuals"
-    ],
-    "budgets": [
-      "Under $200",
-      "$200 – $500",
-      "$500 – $1,000",
-      "$1,000 or more",
-      "Not sure yet"
     ]
   },
   "socials": [

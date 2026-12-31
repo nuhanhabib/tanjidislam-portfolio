@@ -6,6 +6,7 @@ const path = require('path');
 const db = require('./db.js');
 const store = require('./store.js');
 const auth = require('./auth.js');
+const mail = require('./mail.js');
 const driveInfo = require('./drive-info.js');
 const UPLOADS = path.join(__dirname, '..', 'client', 'public', 'uploads');
 const READ_ONLY = !!(process.env.VERCEL || process.env.READ_ONLY); // the host cannot keep files, only the database can
@@ -39,12 +40,17 @@ async function route(req, res, url, { json, TYPES }) {
     try { return json(res, 200, { ...(await auth.status(req)), maxVideo: READ_ONLY ? IN_DB : MAX_DISK, maxImage: IN_DB }); }
     catch (e) { console.error('Database problem:', e.message); return json(res, 200, { setup: 'database-error', reason: db.explain(e) }); }
   }
+  if (p === '/api/contact' && m === 'POST') return json(res, 200, await mail.receive(req, await readJson(req, 40000), (await store.forVisitors()).C));
   if (!db.configured) throw fail(503, 'The database is not set up yet.');
   if (p === '/api/setup' && m === 'POST') return json(res, 200, { token: await auth.setup(req, (await readJson(req)).password) });
   if (p === '/api/login' && m === 'POST') return json(res, 200, { token: await auth.login(req, (await readJson(req)).password) });
   if (!(await auth.authed(req))) throw fail(401, 'Log in first.');
 
   if (p === '/api/password' && m === 'POST') { const b = await readJson(req); return json(res, 200, { token: await auth.change(b.current, b.password) }); }
+  if (p === '/api/messages' && m === 'GET') return json(res, 200, { mailReady: mail.ready(), messages: await db.Message.findAll({ order: [['id', 'DESC']], limit: 300 }) });
+  if (p === '/api/messages' && m === 'PUT') { const b = await readJson(req); await db.Message.update({ seen: b.seen !== false }, { where: { id: +b.id || 0 } }); return json(res, 200, { ok: true }); }
+  if (p === '/api/messages' && m === 'DELETE') { await db.Message.destroy({ where: { id: +url.searchParams.get('id') || 0 } }); return json(res, 200, { ok: true }); }
+  if (p === '/api/mail-test' && m === 'POST') { try { await mail.test((await store.forAdmin()).C); } catch (e) { throw fail(502, e.message); } return json(res, 200, { ok: true }); }
   if (p === '/api/drive' && m === 'GET') return json(res, 200, await driveInfo(url.searchParams.get('id')));
 
   if (p === '/api/content' && m === 'GET') { const { C, rev } = await store.forAdmin(); res.setHeader('X-Rev', rev); return json(res, 200, C); }

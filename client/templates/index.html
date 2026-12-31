@@ -414,6 +414,9 @@ fieldset.f{border:0}
 .pills span{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:var(--r-pill);border:1px solid var(--line-strong);font-size:14px;transition:background var(--t-fast),color var(--t-fast)}
 .pills input:checked+span{background:var(--ember);border-color:var(--ember);color:var(--cream)}
 .pills input:focus-visible+span{outline:2px solid var(--amber);outline-offset:3px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.sent.no{background:rgba(255,107,90,.12);border-color:rgba(255,107,90,.45);color:#FFB4A8}.sent a{color:inherit;text-decoration:underline}
+#form button[disabled]{opacity:.65;cursor:progress}
 .sent{display:none;padding:14px 16px;border-radius:var(--r-sm);background:rgba(43,213,118,.12);border:1px solid rgba(43,213,118,.4);color:#9BEFB8;font-size:15px}
 
 footer{position:relative;z-index:2;background:var(--black);padding:40px 0 calc(28px + env(safe-area-inset-bottom));overflow:hidden}
@@ -737,6 +740,8 @@ footer{background:var(--ivory)}
 .more-tile b{font:700 clamp(22px,2.2vw,30px)/1.05 var(--display);letter-spacing:-.02em}
 .more-tile small{font-size:13.5px;color:#E7B5AC}
 .more-tile .mt-go{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#F3E9E4;color:#8A1A18;margin-top:6px;transition:transform .35s var(--ease-out)}
+.bento .more-tile{aspect-ratio:auto}.reels6 .more-tile{aspect-ratio:9/16}.wide2 .more-tile{aspect-ratio:16/9}.grid3 .more-tile{aspect-ratio:4/3}.ai-grid .more-tile{aspect-ratio:1}.ai-grid.one{grid-template-columns:minmax(0,1fr)}.ai-grid.one .more-tile{aspect-ratio:16/9}
+.reels6 .more-tile b{font-size:clamp(18px,1.7vw,24px)}.reels6 .more-tile .mt-in{padding:12px}
 .more-tile:hover .mt-go{transform:translateX(4px) rotate(-45deg)}
 .sound-pill{position:absolute;z-index:6;left:50%;bottom:clamp(70px,9vh,96px);transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:rgba(9,3,3,.62);border:1px solid rgba(243,233,228,.28);color:#F3E9E4;font:600 14px var(--body);backdrop-filter:blur(10px);cursor:pointer}
 .sound-pill[hidden]{display:none}
@@ -930,6 +935,15 @@ body.chat-open .ask-pill{opacity:0;pointer-events:none;transition-delay:0s}
 .abx{position:relative}
 .abx-top{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,27vw,372px) minmax(0,1fr);gap:clamp(28px,4vw,60px);align-items:center;position:relative;z-index:2}
 .abx-head .h2{font-size:clamp(32px,3.3vw,50px);line-height:1.04}
+.abx-bio{margin-top:24px}
+.abx-stats{list-style:none;display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(18px,2vw,32px)}
+.abx-stats li{border-top:1px solid var(--line-strong);padding:20px 0 26px;min-width:0}
+.abx-stats li:only-child{grid-column:1/-1}
+.abx-stats b{display:block;font:700 clamp(40px,4.3vw,64px)/1 var(--display);letter-spacing:-.045em;color:var(--cream);white-space:nowrap}
+.abx-stats b.long{font-size:clamp(24px,2.3vw,34px);letter-spacing:-.03em;white-space:normal;overflow-wrap:anywhere}
+.abx-stats b i{font:400 .9em/1 var(--display);color:#C9352E;margin-left:.02em}
+.abx-stats span{display:block;margin-top:10px;font-size:15.5px;line-height:1.35;color:var(--text-2)}
+[data-theme="dark"] .abx-stats b i{color:#EE6A5E}
 .abx-bio .lede{font-size:17px;line-height:1.6}.abx-bio .lede+.lede{margin-top:14px}
 .road{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
 .road path{fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -951,9 +965,9 @@ body.chat-open .ask-pill{opacity:0;pointer-events:none;transition-delay:0s}
 .abx-tools{justify-content:center;margin-top:clamp(56px,6vw,84px);position:relative;z-index:1}
 /* entrance states, only when the script is there to finish them */
 .abx.anim .portrait{opacity:0;transform:translateY(70px) scale(.82);transition:opacity .6s,transform 1s cubic-bezier(.2,1.2,.3,1)}
-.abx.anim .abx-head{opacity:0;transform:translateX(36px);transition:opacity .7s .35s,transform .9s var(--ease-out) .35s}
-.abx.anim .abx-bio{opacity:0;transform:translateX(-36px);transition:opacity .7s .45s,transform .9s var(--ease-out) .45s}
-.abx.anim.seen .portrait,.abx.anim.seen .abx-head,.abx.anim.seen .abx-bio{opacity:1;transform:none}
+.abx.anim .abx-text{opacity:0;transform:translateX(36px);transition:opacity .7s .35s,transform .9s var(--ease-out) .35s}
+.abx.anim .abx-stats{opacity:0;transform:translateX(-36px);transition:opacity .7s .45s,transform .9s var(--ease-out) .45s}
+.abx.anim.seen .portrait,.abx.anim.seen .abx-text,.abx.anim.seen .abx-stats{opacity:1;transform:none}
 .abx.anim .stop>div{opacity:0;transform:translateX(var(--from,-28px));transition:opacity .45s .1s,transform .6s var(--ease-out) .1s}
 .abx.anim .stop:nth-child(odd)>div{--from:28px}
 .abx.anim .stop-logo{transform:scale(0);transition:transform .55s cubic-bezier(.2,1.6,.35,1)}
@@ -961,10 +975,11 @@ body.chat-open .ask-pill{opacity:0;pointer-events:none;transition-delay:0s}
 @media (max-width:1000px){
   .abx{display:flex;flex-direction:column}
   .abx-top{display:contents}
-  .abx-head{order:1;text-align:center;position:relative;z-index:2}.abx-head .h2{font-size:clamp(32px,8.4vw,54px)}
-  .abx .portrait{order:2;width:min(74vw,360px);margin:28px auto 0;z-index:2}
-  .journey{order:3}
-  .abx-bio{order:4;max-width:620px;margin:56px auto 0;text-align:center;position:relative;z-index:1}
+  .abx-text{order:1;text-align:center;position:relative;z-index:2}.abx-head .h2{font-size:clamp(32px,8.4vw,54px)}
+  .abx .portrait{order:3;width:min(74vw,360px);margin:28px auto 0;z-index:2}
+  .journey{order:4}
+  .abx-bio{max-width:620px;margin:20px auto 0}
+  .abx-stats{order:2;width:min(100%,560px);margin:36px auto 0;text-align:left;position:relative;z-index:2}
   .abx-tools{order:5;margin-top:32px}
 }
 @media (max-width:700px){
@@ -1217,12 +1232,15 @@ body.chat-open .ask-pill{opacity:0;pointer-events:none;transition-delay:0s}
   <div class="container abx" id="abx">
     <svg class="road" id="road" aria-hidden="true"><path class="rd-track"/><path class="rd-base"/><path class="rd-line"/></svg>
     <div class="abx-top">
-      <div class="abx-head" id="abhead"></div>
+      <div class="abx-text">
+        <div class="abx-head" id="abhead"></div>
+        <div class="abx-bio" id="abbio"></div>
+      </div>
       <div class="portrait" id="abportrait" data-cursor="Hi!">
         <img id="abphoto" alt="Portrait" width="720" height="960" loading="lazy">
         <div class="badge glass"><div><b id="abname"></b><small id="abloc"></small></div><span class="open" id="abstatus"></span></div>
       </div>
-      <div class="abx-bio" id="abbio"></div>
+      <ul class="abx-stats" id="abstats" aria-label="In numbers"></ul>
     </div>
     <ol class="journey" id="timeline" aria-label="Career journey"></ol>
     <div class="stack abx-tools" id="tools" aria-label="Tools"></div>
@@ -1247,10 +1265,10 @@ body.chat-open .ask-pill{opacity:0;pointer-events:none;transition-delay:0s}
           <div class="f"><label for="fe">Email</label><input id="fe" name="email" type="email" autocomplete="email" required><span class="err">Enter an email like name@brand.com.</span></div>
         </div>
         <fieldset class="f"><legend>What do you need?</legend><div class="pills" id="needs"></div></fieldset>
-        <div class="f"><label for="fb">Budget</label><select id="fb" name="budget"></select></div>
+        <div class="hp" aria-hidden="true"><label for="fw">Leave this empty</label><input id="fw" name="website" tabindex="-1" autocomplete="off"></div>
         <div class="f"><label for="fm">About the project</label><textarea id="fm" name="message"></textarea><span class="help">What it is, where it will be posted, and your deadline.</span></div>
         <button class="btn btn-fire" type="submit">Send message</button>
-        <div class="sent" id="sent" role="status">Your email app will open with the message ready to send.</div>
+        <div class="sent" id="sent" role="status"></div>
       </form>
     </div>
   </div>
