@@ -331,7 +331,7 @@ const PANES = {
     box('Brand name in the menu', 'Shown top-left as "tanjid islam". The second word is styled in red serif.', fields(C.brand, [{ key: 'first', label: 'First word' }, { key: 'mid', label: 'Second word (red serif)' }, { key: 'last', label: 'Third word (optional)' }, { key: 'cta', label: 'Menu button text' }])),
     box('Opening animation', null, fields(C.intro, [{ key: 'enabled', label: 'Show the intro animation', type: 'bool', defaultTrue: true }, { key: 'text', label: 'Welcome text', full: true }])),
     box('Profile', 'Used in the showreel bar, the photo card and About.', fields(C.profile, [{ key: 'name', label: 'Name' }, { key: 'role', label: 'Role' }, { key: 'location', label: 'Location' }, { key: 'status', label: 'Availability', placeholder: 'Available for projects' },
-      { key: 'photo', label: 'Main photo', type: 'media', accept: 'image', clearable: false }, { key: 'avatar', label: 'Small avatar', type: 'media', accept: 'image', clearable: false }])),
+      { key: 'photo', label: 'Main photo', type: 'media', accept: 'image', clearable: false }])),
   ] },
   seo: { title: 'SEO', render: () => {
     const S = C.seo, checks = el('ul', { class: 'checks' }), snip = snippet(() => ({ url: siteBase(), title: S.title || C.profile.name, desc: S.description }));
@@ -370,6 +370,7 @@ const PANES = {
       { key: 'videoMobile', label: 'Lighter video for phones (optional, ~720p)', type: 'media', accept: 'video', noDrive: true, help: 'Phones load this one instead, so the site opens faster on mobile data.' },
       { key: 'autoplay', label: 'Start the showreel automatically when the site opens (muted — visitors can switch the sound on)', type: 'bool', defaultTrue: true, full: true },
       { key: 'label', label: 'Small label (top-left)' }, { key: 'title', label: 'Play button title' }, { key: 'subtitle', label: 'Play button subtitle', full: true }])),
+    box('Name badge on the showreel', 'A small round photo with your name and job, at the bottom of the showreel. Visitors only see it on computers, and only when "Start the showreel automatically" above is off. The faces in the bottom-right corner are under Contact, in "Message Tanjid button".', fields(C.profile, [{ key: 'avatar', label: 'Small photo', type: 'media', accept: 'image', clearable: false }])),
   ] },
   spotlight: { title: 'Name & featured cards', render: () => [
     box('Big name', 'The black-to-red gradient name under the showreel.', fields(C.spotlight, [{ key: 'wordFirst', label: 'First word' }, { key: 'wordLast', label: 'Second word' },

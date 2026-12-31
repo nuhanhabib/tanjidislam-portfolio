@@ -999,12 +999,6 @@ body.chat-open .ask-pill{opacity:0;pointer-events:none;transition-delay:0s}
 .mq.still{overflow-x:auto;-webkit-mask:none;mask:none}
 .mq-track{display:flex;width:max-content;list-style:none;will-change:transform;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .mq-track>li{flex:none;margin-right:16px}
-.mq-foot{display:flex;justify-content:flex-end}
-.mq-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border-radius:var(--r-pill);font-size:14px;color:var(--text-2)}
-.mq-btn:hover{color:var(--cream);background:var(--glass-hi)}
-.mq-btn[hidden]{display:none}
-.mq-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.mq-btn .p2{display:none;fill:currentColor}.mq-btn[aria-pressed="true"] .p1{display:none}.mq-btn[aria-pressed="true"] .p2{display:block}
 /* the white plate keeps every logo readable in both modes; site.js gives wide and tall logos the same visual weight */
 .logo-row li{width:236px;height:164px;background:#fff;border:1px solid rgba(20,7,7,.10);border-radius:var(--r-md);position:relative;transition:transform .4s var(--ease-out),box-shadow .4s}
 .logo-row li:hover{transform:translateY(-4px);box-shadow:0 18px 34px -22px rgba(82,15,15,.55)}
@@ -1091,7 +1085,7 @@ body.chat-open .ask-pill{opacity:0;pointer-events:none;transition-delay:0s}
 [data-theme="dark"] .chips button{background:rgba(243,233,228,.06);color:#F3E9E4;border-color:rgba(243,233,228,.24)}[data-theme="dark"] .chips button.on{background:#9B1F1C;border-color:#9B1F1C}
 [data-theme="dark"] :is(.chat-form input,.chat-form textarea){background:#120707;color:#F3E9E4;border-color:rgba(243,233,228,.24)}
 [data-theme="dark"] .chat-err{color:#FF9A8A}[data-theme="dark"] .chat-go{background:#F3E9E4;color:#140707}
-@media print{.theme-btn,.mq-btn{display:none}}
+@media print{.theme-btn{display:none}}
 </style>
 </head>
 <body class="locked">
@@ -1208,7 +1202,6 @@ body.chat-open .ask-pill{opacity:0;pointer-events:none;transition-delay:0s}
     <div class="head" id="clhead"></div>
   </div>
   <div class="mq" data-marquee="55"><ul class="mq-track logo-row" id="logos"></ul></div>
-  <div class="container mq-foot"><button type="button" class="mq-btn" data-mq="logos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p1" d="M8 5v14M16 5v14"/><path class="p2" d="M8 5l11 7-11 7z"/></svg><span>Pause</span></button></div>
 </section>
 
 <!-- =================== REVIEWS =================== -->
@@ -1217,7 +1210,6 @@ body.chat-open .ask-pill{opacity:0;pointer-events:none;transition-delay:0s}
     <div class="head" id="rvhead"></div>
   </div>
   <div class="mq" data-marquee="42"><ul class="mq-track review-row" id="reviewrow"></ul></div>
-  <div class="container mq-foot"><button type="button" class="mq-btn" data-mq="reviewrow" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p1" d="M8 5v14M16 5v14"/><path class="p2" d="M8 5l11 7-11 7z"/></svg><span>Pause</span></button></div>
 </section>
 
 <!-- =================== ABOUT =================== -->

@@ -238,11 +238,11 @@ function init(C) {
     im.complete && im.naturalWidth ? go() : im.addEventListener('load', go, {once: true}); };
   const fitLogos = () => d.querySelectorAll('.lg-box img,.rv-logo img').forEach(fitLogo);
 
-  // sliding rows: right to left without a visible end. Waits under the mouse, can be dragged or swiped, has a pause button
+  // sliding rows: right to left without a visible end. Waits under the mouse, can be dragged or swiped
   d.querySelectorAll('[data-marquee]').forEach(box => {
-    const track = box.firstElementChild, items = [...track.children], btn = d.querySelector(`[data-mq="${track.id}"]`), speed = +box.dataset.marquee || 50;
-    if (!items.length || reduce) { box.classList.add('still'); box.tabIndex = 0; btn.hidden = true; return; }
-    let W = 0, x = 0, prev = 0, seen = false, over = false, held = false, focus = false, running = false, drag = null, moved = false;
+    const track = box.firstElementChild, items = [...track.children], speed = +box.dataset.marquee || 50;
+    if (!items.length || reduce) { box.classList.add('still'); box.tabIndex = 0; return; }
+    let W = 0, x = 0, prev = 0, seen = false, over = false, focus = false, running = false, drag = null, moved = false;
     const build = () => {
       while (track.children.length > items.length) track.lastChild.remove();
       const one = track.scrollWidth, sets = Math.max(1, Math.ceil(box.clientWidth / one)) ;
@@ -250,7 +250,7 @@ function init(C) {
       W = track.children[items.length].offsetLeft - items[0].offsetLeft; put(); fitLogos();
     };
     const put = () => { if (W) x = ((x % W) - W) % W; track.style.transform = `translate3d(${x}px,0,0)`; };
-    const free = () => seen && !d.hidden && !over && !held && !focus && !drag;
+    const free = () => seen && !d.hidden && !over && !focus && !drag;
     const step = ts => { const dt = Math.min(250, ts - prev) / 1000; prev = ts; if (!free()) { running = false; return; } x -= speed * dt; put(); requestAnimationFrame(step); };
     const wake = () => { if (!running && free()) { running = true; prev = performance.now(); requestAnimationFrame(step); } };
     build(); let bw = box.clientWidth; new ResizeObserver(() => { if (box.clientWidth !== bw) { bw = box.clientWidth; build(); } }).observe(box);
@@ -265,7 +265,6 @@ function init(C) {
     ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => { if (drag) { drag = null; wake(); } }));
     box.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
     box.addEventListener('dragstart', e => e.preventDefault());
-    btn.addEventListener('click', () => { held = !held; btn.setAttribute('aria-pressed', held); btn.lastElementChild.textContent = held ? 'Play' : 'Pause'; wake(); });
   });
   fitLogos();
 
