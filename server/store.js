@@ -89,7 +89,7 @@ async function importSeed() {
   await sequelize.transaction(async transaction => { await writeDb(C, transaction); await Setting.bulkCreate([{ key: '_rev', value: 1 }, { key: '_schema', value: SCHEMA }], { transaction }); });
 }
 /* Websites that are already running get new features added to their own content, once. Nothing the owner wrote is replaced. */
-const SCHEMA = 4;
+const SCHEMA = 5;
 async function upgrade() {
   const now = await Setting.findByPk('_schema'); if (now && now.value >= SCHEMA) return;
   const seed = JSON.parse(await fs.readFile(SEED, 'utf8'));
@@ -119,7 +119,11 @@ async function upgrade() {
     }
     }
     // 4: every section shows four pieces, then "Show more"
-    for (const row of await Section.findAll({ transaction })) await row.update({ options: { ...row.options, limit: '4', morePos: '' } }, { transaction });
+    if (!now || now.value < 4) for (const row of await Section.findAll({ transaction })) await row.update({ options: { ...row.options, limit: '4', morePos: '' } }, { transaction });
+    // 5: form emails through Web3Forms, "Buy me a coffee" (switched off)
+    const contact = ((await Setting.findByPk('contact', { transaction })) || {}).value || {};
+    if (!contact.web3key) await put('contact', { ...contact, web3key: seed.contact.web3key });
+    if (!C.coffee) await put('coffee', seed.coffee);
     await put('_schema', SCHEMA);
     await rev.update({ value: +rev.value + 1 }, { transaction });
   });
@@ -148,7 +152,9 @@ async function forVisitors() {
 /* hidden sections and drafts never leave the server */
 function visible(C) {
   const reviews = C.reviews && { ...C.reviews, items: (C.reviews.items || []).filter(r => r.visible !== false) };
-  return { ...C, ...(reviews ? { reviews } : {}), portfolio: { ...C.portfolio, sections: (C.portfolio.sections || []).filter(s => s.visible !== false).map(({ _id, ...s }) => ({ ...s, items: (s.items || []).filter(i => i.published !== false && i.src) })) } };
+  // account numbers stay on the server while the donation box is off
+  const coffee = C.coffee && C.coffee.enabled ? { ...C.coffee, methods: (C.coffee.methods || []).filter(m => m.value || m.url || m.qr) } : { enabled: false };
+  return { ...C, coffee, ...(reviews ? { reviews } : {}), portfolio: { ...C.portfolio, sections: (C.portfolio.sections || []).filter(s => s.visible !== false).map(({ _id, ...s }) => ({ ...s, items: (s.items || []).filter(i => i.published !== false && i.src) })) } };
 }
 async function forAdmin() { await db.ready(); return readDb(); }
 

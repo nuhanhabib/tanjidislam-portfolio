@@ -173,6 +173,11 @@ function parts(C) {
   txt('ctlede', CT.lede);
   set('channels', (CT.channels || []).filter(c => c.value).map(c => `<a href="${E(U(c.url) || '#')}" target="_blank" rel="noopener"><span class="ic">${icon(c.icon || 'globe')}</span><div><small>${E(c.label)}</small>${E(c.value)}</div>${icon('arrow', 'i go')}</a>`).join(''));
   set('needs', (CT.needs || []).map((n, i) => `<label><input type="checkbox" name="need" value="${E(n)}"${i === 0 ? ' checked' : ''}><span>${E(n)}</span></label>`).join(''));
+  const CF = C.coffee || {}, ways = CF.enabled ? (CF.methods || []).filter(m => m.value || U(m.url) || U(m.qr)) : [];
+  set('coffee', ways.length ? `<div class="cf-top"><span class="cf-ic">${icon('coffee')}</span><div><h3>${E(CF.title || 'Buy me a coffee')}</h3>${CF.text ? `<p>${E(CF.text)}</p>` : ''}</div></div>
+    <button type="button" class="btn btn-line cf-btn" aria-expanded="false" aria-controls="cfways">${E(CF.button || 'Buy me a coffee')}</button>
+    <div class="cf-ways" id="cfways" hidden><ul>${ways.map(m => `<li><b>${E(m.name)}</b>${m.value ? `<div class="cf-no"><span>${E(m.value)}</span><button type="button" data-copy="${E(m.value)}" aria-label="Copy ${E(m.name)} number">Copy</button></div>` : ''}${m.details ? `<p>${E(m.details)}</p>` : ''}${U(m.qr) ? `<img src="${E(M(m.qr, 600))}" alt="${E(m.name)} QR code" loading="lazy">` : ''}${U(m.url) ? `<a href="${E(U(m.url))}" target="_blank" rel="noopener">Open ${E(m.name)}</a>` : ''}</li>`).join('')}</ul>${CF.note ? `<p class="cf-note">${E(CF.note)}</p>` : ''}</div>` : '');
+  attr('coffee', 'hidden', !ways.length);
   attr('wa', 'href', waLink(CT.whatsapp) || '#contact'); attr('wa', 'hidden', !waLink(CT.whatsapp));
 
   // footer

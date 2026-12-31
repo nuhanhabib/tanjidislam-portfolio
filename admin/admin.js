@@ -307,7 +307,7 @@ function checkSite() {
 }
 function drawChecks(ul, list) { ul.replaceChildren(...(list.length ? list.map(([l, m]) => el('li', { class: l }, m)) : [el('li', { class: 'good' }, 'Everything looks good')])); return ul; }
 const newItem = () => ({ type: 'image', src: '', poster: '', title: '', subtitle: '', tag: '', shape: 'auto', size: 'normal', published: true, details: '', link: '', slug: '', keyword: '', seoTitle: '', seoDescription: '', alt: '', ogImage: '', noindex: false });
-const RESERVED = ['home', 'me', 'portfolio', 'services', 'clients', 'reviews', 'about', 'contact', 'intro', 'drawer', 'crafts', 'jump'];
+const RESERVED = ['home', 'me', 'portfolio', 'services', 'clients', 'reviews', 'about', 'contact', 'coffee', 'intro', 'drawer', 'crafts', 'jump'];
 const slug = s => (String(s || '').toLowerCase().normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '') || 'section');
 function uniqueId(base, secs, self) { let id = slug(base); if (RESERVED.includes(id)) id = 'work-' + id; let n = 1, out = id; while (secs.some(s => s !== self && s.id === out)) out = id + '-' + (++n); return out; }
 
@@ -468,6 +468,18 @@ const PANES = {
     box('Footer text', null, fields(C.footer, [{ key: 'copyright', label: 'Copyright' }, { key: 'tagline', label: 'Tagline' }, { key: 'showSocials', label: 'Show social icons', type: 'bool', defaultTrue: true }])),
     box('Footer links', null, listEditor(C.footer.links, { title: l => l.label, subtitle: l => l.url, addLabel: 'Add link', make: () => ({ label: '', url: '' }), render: l => fields(l, [{ key: 'label', label: 'Text' }, { key: 'url', label: 'Link', placeholder: '#contact or https://…' }]) })),
   ] },
+  coffee: { title: 'Buy me a coffee', render: () => {
+    const F = C.coffee, state = el('p', { class: 'help', role: 'status', style: 'margin:12px 0 0;font-size:14px' });
+    const draw = () => { const n = F.methods.filter(m => m.value || m.url || m.qr).length; state.style.color = F.enabled && !n ? '#9B1F1C' : ''; state.textContent = !F.enabled ? 'Off: visitors do not see it, and your numbers are not on the website.' : n ? `On: visitors see it under the contact form, with ${n} way${n === 1 ? '' : 's'} to pay.` : 'On, but still hidden: add at least one number below first.'; };
+    const wrap = el('div', {},
+      box('Show or hide', 'A donation box under the "Send message" button. Remember to save after switching.', fields(F, [{ key: 'enabled', label: 'Show "Buy me a coffee" on the website', type: 'bool', full: true }]), state),
+      box('Ways to pay', 'People send the money themselves with the number you give here. The website does not take the payment or check it, so look in your bKash or bank app.', listEditor(F.methods, { title: m => m.name, subtitle: m => m.value || (m.url || m.qr ? 'Link or QR code' : 'empty, not shown'), thumb: m => m.qr, addLabel: 'Add a way to pay', make: () => ({ name: '', value: '', details: '', url: '', qr: '' }),
+        render: (m, redraw) => fields(m, [{ key: 'name', label: 'Name', placeholder: 'bKash, Nagad, Bank account…' }, { key: 'value', label: 'Number or account number', placeholder: 'e.g. 01XXXXXXXXX' },
+          { key: 'details', label: 'More details (optional)', type: 'textarea', rows: 3, full: true, placeholder: 'bKash: Personal, use Send Money\nBank: account name, bank, branch, routing number' },
+          { key: 'url', label: 'Payment link (optional)', placeholder: 'https://…' }, { key: 'qr', label: 'QR code (optional)', type: 'media', accept: 'image', onChange: redraw }]) })),
+      box('Texts', null, fields(F, [{ key: 'title', label: 'Title' }, { key: 'button', label: 'Button text' }, { key: 'text', label: 'Short text', type: 'textarea', rows: 2 }, { key: 'note', label: 'Thank-you line' }])));
+    ['input', 'change', 'click'].forEach(t => wrap.addEventListener(t, () => setTimeout(draw))); draw(); return [wrap];
+  } },
   messages: { title: 'Messages', render: () => {
     const list = el('div', { class: 'list' }, el('div', { class: 'empty' }, 'Loading…')), state = el('p', { class: 'sub', style: 'margin:0 0 14px' });
     const load = () => api('/api/messages').then(({ mailReady, messages }) => {
@@ -527,7 +539,7 @@ let unread = 0; const setUnread = n => { unread = Math.max(0, n); renderTabs(); 
 function renderTabs() { $('#tabs').replaceChildren(...Object.entries(PANES).map(([k, p]) => el('button', { class: 'tab', 'aria-current': k === current, onclick: () => { current = k; renderTabs(); renderPane(); $('#side').classList.remove('open'); scrollTo(0, 0); } }, p.title, k === 'messages' && unread ? el('span', { class: 'badge-n' }, String(unread)) : null))); }
 function renderPane() { const p = PANES[current]; $('#paneTitle').textContent = p.title; $('#pane').replaceChildren(...p.render()); }
 function ensureShape() {
-  const d = { seo: {}, brand: {}, intro: {}, hero: {}, profile: {}, spotlight: { cards: [], tags: [] }, portfolio: { sections: [] }, services: { items: [], steps: [] }, clients: { logos: [] }, reviews: { label: '(Client reviews)', title: 'What clients', accent: 'say', lede: '', items: [] }, about: { timeline: [], tools: [], stats: [] }, contact: { channels: [], needs: [] }, assistant: { enabled: true, label: 'Message Tanjid', greeting: 'Hi there! Planning a project? I can help you scope it in about two minutes.', opener: 'Hi there 👋 What are you dreaming up?', avatar: 'mascot-face.webp', head: 'mascot-face.webp', mascot: 'mascot.webp', services: ['Video editing', 'Reels & Shorts', 'Motion graphics', 'Posters & social design', 'Brand identity', 'AI video', 'Something else'], timelines: ['As soon as possible', 'Within 1–2 weeks', 'This month', "I'm flexible"] }, socials: [], footer: { links: [] } };
+  const d = { seo: {}, brand: {}, intro: {}, hero: {}, profile: {}, spotlight: { cards: [], tags: [] }, portfolio: { sections: [] }, services: { items: [], steps: [] }, clients: { logos: [] }, reviews: { label: '(Client reviews)', title: 'What clients', accent: 'say', lede: '', items: [] }, about: { timeline: [], tools: [], stats: [] }, contact: { channels: [], needs: [] }, coffee: { enabled: false, title: 'Buy me a coffee', text: '', button: 'Buy me a coffee', note: '', methods: [] }, assistant: { enabled: true, label: 'Message Tanjid', greeting: 'Hi there! Planning a project? I can help you scope it in about two minutes.', opener: 'Hi there 👋 What are you dreaming up?', avatar: 'mascot-face.webp', head: 'mascot-face.webp', mascot: 'mascot.webp', services: ['Video editing', 'Reels & Shorts', 'Motion graphics', 'Posters & social design', 'Brand identity', 'AI video', 'Something else'], timelines: ['As soon as possible', 'Within 1–2 weeks', 'This month', "I'm flexible"] }, socials: [], footer: { links: [] } };
   for (const [k, v] of Object.entries(d)) { if (C[k] == null) C[k] = clone(v); else if (!Array.isArray(v)) for (const [k2, v2] of Object.entries(v)) if (C[k][k2] == null) C[k][k2] = clone(v2); }
   C.portfolio.sections.forEach(s => { s.items ||= []; s.tools ||= []; if (!s.id) s.id = uniqueId(s.title, C.portfolio.sections, s); });
 }

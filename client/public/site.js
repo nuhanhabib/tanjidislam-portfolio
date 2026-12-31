@@ -304,6 +304,13 @@ function init(C) {
   d.addEventListener('click', e => { if (dr.classList.contains('open') && !dr.contains(e.target)) toggle(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && dr.classList.contains('open')) { toggle(false); mb.focus(); } });
 
+  // Buy me a coffee: show the ways to pay, copy a number
+  { const cf = $('coffee'), go = cf.querySelector('.cf-btn'), box = cf.querySelector('.cf-ways');
+    if (go) go.onclick = () => { box.hidden = !box.hidden; go.setAttribute('aria-expanded', !box.hidden); };
+    cf.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
+      let ok = true; try { await navigator.clipboard.writeText(btn.dataset.copy); } catch { const r = d.createRange(); r.selectNodeContents(btn.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { ok = d.execCommand('copy'); } catch { ok = false; } }
+      btn.textContent = ok ? 'Copied' : 'Press Ctrl+C'; setTimeout(() => { btn.textContent = 'Copy'; }, 2200);
+    })); }
   $('donebtn').onclick = () => { $('done').hidden = true; $('form').hidden = false; $('fn').focus({preventScroll: true}); };
   // contact form → our own server, which emails it to the owner
   $('form').onsubmit = async e => { e.preventDefault(); let ok = true; const f = e.target, btn = f.querySelector('button[type=submit]'), say = $('sent'); if (btn.disabled) return;

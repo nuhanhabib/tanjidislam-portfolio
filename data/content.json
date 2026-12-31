@@ -627,7 +627,8 @@
       "Motion design",
       "Graphic design",
       "AI visuals"
-    ]
+    ],
+    "web3key": "0dcd3e25-95f6-4862-9f01-3c36557ae193"
   },
   "socials": [
     {
@@ -714,6 +715,29 @@
       "Within 1–2 weeks",
       "This month",
       "I'm flexible"
+    ]
+  },
+  "coffee": {
+    "enabled": false,
+    "title": "Buy me a coffee",
+    "text": "Like my work? You can support me with a small donation.",
+    "button": "Buy me a coffee",
+    "note": "Thank you! It means a lot.",
+    "methods": [
+      {
+        "name": "bKash",
+        "value": "",
+        "details": "",
+        "url": "",
+        "qr": ""
+      },
+      {
+        "name": "Bank account",
+        "value": "",
+        "details": "",
+        "url": "",
+        "qr": ""
+      }
     ]
   }
 }
