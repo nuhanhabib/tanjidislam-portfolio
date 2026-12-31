@@ -1,8 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="{{theme}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<script>/* light or dark: the visitor's own choice wins; set before the first paint so nothing flashes */
+(function(){var r=document.documentElement,t=r.dataset.theme,s;try{s=localStorage.getItem('ti-theme')}catch(e){}
+if(s==='light'||s==='dark')t=s;else if(t==='auto')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+r.dataset.theme=t;document.querySelector('meta[name=color-scheme]').content=t})()</script>
 {{head}}
 <meta name="theme-color" content="#EDE6E0">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -12,12 +17,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600..800&family=Manrope:wght@400..700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#140707;--ink2:#5F4B48;--line:rgba(20,7,7,.14);--wine:#8A1A18}
-*{box-sizing:border-box}body{margin:0;background:#EDE6E0;color:var(--ink);font:17px/1.65 Manrope,system-ui,sans-serif;overflow-wrap:break-word}
+:root{--ink:#140707;--ink2:#5F4B48;--line:rgba(20,7,7,.14);--wine:#8A1A18;--bg:#EDE6E0;--red:#9B1F1C}
+[data-theme="dark"]{color-scheme:dark;--ink:#F3E9E4;--ink2:#C4B0AB;--line:rgba(243,233,228,.16);--wine:#EE8A7E;--bg:#120707;--red:#EE8A7E}
+.top{display:flex;align-items:center;gap:8px}.theme-btn{width:46px;height:46px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;display:grid;place-items:center}.theme-btn:hover{background:var(--line)}.theme-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.theme-btn .to-light,[data-theme="dark"] .to-dark{display:none}[data-theme="dark"] .theme-btn .to-light{display:block}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Manrope,system-ui,sans-serif;overflow-wrap:break-word}
 a{color:inherit}:focus-visible{outline:3px solid #C9352E;outline-offset:3px;border-radius:6px}
 .w{max-width:1120px;margin:auto;padding:0 24px}
 header .w{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:22px;padding-bottom:22px}
-.brand{font:800 20px/1 Syne,sans-serif;letter-spacing:-.02em;text-decoration:none}.brand i{font:italic 400 23px/1 'Instrument Serif',serif;color:#9B1F1C;margin:0 .1em}
+.brand{font:800 20px/1 Syne,sans-serif;letter-spacing:-.02em;text-decoration:none}.brand i{font:italic 400 23px/1 'Instrument Serif',serif;color:var(--red);margin:0 .1em}
 .btn{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:99px;background:#9B1F1C;color:#F3E9E4;font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}.btn:hover{background:#B8292A}
 .crumb{font-size:14px;color:var(--ink2);margin:20px 0 0}.crumb a{text-underline-offset:3px}
 h1{font:700 clamp(32px,5.4vw,60px)/1.05 Syne,sans-serif;letter-spacing:-.03em;margin:14px 0 6px}
@@ -36,7 +43,7 @@ footer{margin-top:80px;border-top:1px solid var(--line);font-size:14px;color:var
 </style>
 </head>
 <body>
-<header><div class="w"><a class="brand" href="/" aria-label="{{brandlabel}}, home">{{brand}}</a><a class="btn" href="{{cta}}">{{ctalabel}}</a></div></header>
+<header><div class="w"><a class="brand" href="/" aria-label="{{brandlabel}}, home">{{brand}}</a><div class="top"><button type="button" class="theme-btn" aria-label="Switch between light and dark mode"><svg class="to-dark" viewBox="0 0 24 24"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7z"/></svg><svg class="to-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg></button><a class="btn" href="{{cta}}">{{ctalabel}}</a></div></div></header>
 <main class="w">
   <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="{{sectionurl}}">{{section}}</a></nav>
   <h1>{{title}}</h1>
@@ -46,5 +53,6 @@ footer{margin-top:80px;border-top:1px solid var(--line);font-size:14px;color:var
   {{more}}
 </main>
 <footer><div class="w"><span>{{copyright}}</span><a href="/#portfolio">All work</a></div></footer>
+<script>document.querySelector('.theme-btn').onclick=function(){var r=document.documentElement,t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;document.querySelector('meta[name=color-scheme]').content=t;try{localStorage.setItem('ti-theme',t)}catch(e){}}</script>
 </body>
 </html>

@@ -34,6 +34,16 @@ Any host that runs Node also works: `npm install`, set the same variables, `npm 
 Paste a link in the admin: a Google Drive file shared with "Anyone with the link", or an image address (https) from any website.
 Uploaded files up to 4 MB are stored in MySQL. Bigger videos: use a Drive link.
 
+## Clients and reviews
+Both rows slide from right to left. In the admin, **Clients** holds the logos and **Reviews** holds the cards.
+A review card shows the client's own words; until there are any, it shows a short note about the work.
+
+## Light and dark mode
+Visitors switch with the button in the menu. Choose the starting mode in the admin under Site & profile.
+
+## Updating a website that is already online
+Upload the new files and restart. The database is brought up to date by itself, and a backup is made first (Settings → backups).
+
 ## SEO
 Every project has its own page at `/project/…`, with its own headline, description, image text and share image.
 The admin's SEO tab has a check-up, the home page settings, all projects, and Google Search Console. `/sitemap.xml` and `/robots.txt` update by themselves.

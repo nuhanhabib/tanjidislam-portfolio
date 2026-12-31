@@ -231,18 +231,43 @@ function init(C) {
     }
   }
 
-  // client logos pop in one after another, each once it has scrolled into view
-  const lg = document.getElementById('logos');
-  if (lg && !reduce && 'IntersectionObserver' in window) {
-    lg.classList.add('pop');
-    const queue = []; let timer = 0;
-    const next = () => { const c = queue.shift(); if (c) { c.classList.add('on'); timer = setTimeout(next, 110); } else timer = 0; };
-    const lio = new IntersectionObserver(es => {
-      es.forEach(e => { if (e.isIntersecting) { lio.unobserve(e.target); queue.push(e.target); } });
-      if (!timer) next();
-    }, { threshold: .35, rootMargin: '0px 0px -6% 0px' });
-    [...lg.children].forEach(c => lio.observe(c));
-  }
+  // logos: wide and tall ones get the same visual weight, always inside their white plate
+  const fitLogo = im => { const go = () => { const r = im.naturalWidth / im.naturalHeight, p = im.parentElement, cs = getComputedStyle(p); if (!r || !p.clientWidth) return;
+      const W = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = p.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const w = Math.min(W, H * r, Math.sqrt(W * H * .58 * r)); im.style.width = w + 'px'; im.style.height = w / r + 'px'; };
+    im.complete && im.naturalWidth ? go() : im.addEventListener('load', go, {once: true}); };
+  const fitLogos = () => d.querySelectorAll('.lg-box img,.rv-logo img').forEach(fitLogo);
+
+  // sliding rows: right to left without a visible end. Waits under the mouse, can be dragged or swiped, has a pause button
+  d.querySelectorAll('[data-marquee]').forEach(box => {
+    const track = box.firstElementChild, items = [...track.children], btn = d.querySelector(`[data-mq="${track.id}"]`), speed = +box.dataset.marquee || 50;
+    if (!items.length || reduce) { box.classList.add('still'); box.tabIndex = 0; btn.hidden = true; return; }
+    let W = 0, x = 0, prev = 0, seen = false, over = false, held = false, focus = false, running = false, drag = null, moved = false;
+    const build = () => {
+      while (track.children.length > items.length) track.lastChild.remove();
+      const one = track.scrollWidth, sets = Math.max(1, Math.ceil(box.clientWidth / one)) ;
+      for (let i = 0; i < sets; i++) items.forEach(it => { const c = it.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.querySelectorAll('a').forEach(a => a.tabIndex = -1); track.appendChild(c); });
+      W = track.children[items.length].offsetLeft - items[0].offsetLeft; put(); fitLogos();
+    };
+    const put = () => { if (W) x = ((x % W) - W) % W; track.style.transform = `translate3d(${x}px,0,0)`; };
+    const free = () => seen && !d.hidden && !over && !held && !focus && !drag;
+    const step = ts => { const dt = Math.min(250, ts - prev) / 1000; prev = ts; if (!free()) { running = false; return; } x -= speed * dt; put(); requestAnimationFrame(step); };
+    const wake = () => { if (!running && free()) { running = true; prev = performance.now(); requestAnimationFrame(step); } };
+    build(); let bw = box.clientWidth; new ResizeObserver(() => { if (box.clientWidth !== bw) { bw = box.clientWidth; build(); } }).observe(box);
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(build);
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(box);
+    d.addEventListener('visibilitychange', wake);
+    box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') over = true; }); box.addEventListener('pointerleave', () => { over = false; wake(); });
+    box.addEventListener('focusin', e => { const li = e.target.closest('li'); if (!li || !e.target.matches(':focus-visible')) return; focus = true; box.scrollLeft = 0; const r = li.getBoundingClientRect(); if (r.left < 40 || r.right > innerWidth - 40) { x -= r.left - (innerWidth - r.width) / 2; put(); } });
+    box.addEventListener('focusout', () => { focus = false; wake(); });
+    box.addEventListener('pointerdown', e => { if (e.button) return; drag = {at: e.clientX, x}; moved = false; });
+    addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.at; if (Math.abs(dx) > 6) moved = true; if (moved) { x = drag.x + dx; put(); } });
+    ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => { if (drag) { drag = null; wake(); } }));
+    box.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    box.addEventListener('dragstart', e => e.preventDefault());
+    btn.addEventListener('click', () => { held = !held; btn.setAttribute('aria-pressed', held); btn.lastElementChild.textContent = held ? 'Play' : 'Pause'; wake(); });
+  });
+  fitLogos();
 
   // active nav, jump bar, WhatsApp button
   function spy(sel) { const links = [...d.querySelectorAll(sel)], secs = links.map(a => d.querySelector(a.getAttribute('href')));
@@ -265,6 +290,12 @@ function init(C) {
     d.querySelectorAll('a:not([data-cursor]),button').forEach(el => { el.addEventListener('mouseenter', () => ring.classList.add('link')); el.addEventListener('mouseleave', () => ring.classList.remove('link')); });
     d.querySelectorAll('.btn-fire').forEach(btn => { btn.addEventListener('mousemove', e => { const r = btn.getBoundingClientRect(); btn.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .2}px,${(e.clientY - r.top - r.height / 2) * .3}px)`; }); btn.addEventListener('mouseleave', () => btn.style.transform = ''); });
   }
+
+  // light / dark
+  d.querySelectorAll('[data-theme-btn]').forEach(btn => {
+    const name = () => btn.setAttribute('aria-label', root.dataset.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'); name();
+    btn.addEventListener('click', () => { const t = root.dataset.theme === 'dark' ? 'light' : 'dark'; root.dataset.theme = t; d.querySelector('meta[name=color-scheme]').content = t; try { localStorage.setItem('ti-theme', t); } catch {} name(); });
+  });
 
   // dropdown menu
   const mb = $('menuBtn'), dr = $('drawer');

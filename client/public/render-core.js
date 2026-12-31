@@ -8,7 +8,7 @@ const U = u => { u = String(u ?? '').trim(); if (!u) return ''; if (/^(https?:|m
 // Google Drive: a pasted share link is shown from Drive itself, resized by Google, so nothing is stored on the site
 const driveId = u => { const m = /^https?:\/\/(?:drive|docs|lh3)\.google(?:usercontent)?\.com\/(?:(?:.*?\/)?d\/|(?:open|uc|thumbnail)\?(?:.*&)?id=)([\w-]{20,80})/i.exec(String(u ?? '').trim()); return m ? m[1] : ''; };
 const M = (u, w = 1200) => { const id = driveId(u); return id ? `https://lh3.googleusercontent.com/d/${id}=w${w}` : U(u); };
-const NET = {linkedin:['in','LinkedIn'],behance:['be','Behance'],youtube:['yt','YouTube'],facebook:['fb','Facebook'],instagram:['ig','Instagram'],whatsapp:['chat','WhatsApp'],telegram:['tg','Telegram'],x:['x2','X (Twitter)'],tiktok:['tt','TikTok'],website:['globe','Website'],email:['mail','Email'],mail:['mail','Email']};
+const NET = {linkedin:['in','LinkedIn'],behance:['be','Behance'],youtube:['yt','YouTube'],facebook:['fb','Facebook'],instagram:['ig','Instagram'],threads:['threads','Threads'],whatsapp:['chat','WhatsApp'],telegram:['tg','Telegram'],x:['x2','X (Twitter)'],tiktok:['tt','TikTok'],website:['globe','Website'],email:['mail','Email'],mail:['mail','Email']};
 const icon = (name, cls = 'i') => { const id = (NET[name] || [name])[0]; return `<svg class="${cls}"><use href="#i-${E(id)}"/></svg>`; };
 const PLAY = '<span class="play" aria-hidden="true"><svg><use href="#i-play"/></svg></span>';
 const waLink = n => { const digits = String(n || '').replace(/\D/g, ''); return digits ? `https://wa.me/${digits}` : ''; };
@@ -97,7 +97,7 @@ function parts(C) {
 
   // name + fan
   set('wordmark', `<span class="w"><span>${E(S.wordFirst)}</span></span> <span class="w"><span>${E(S.wordLast)}<span class="dot">.</span></span></span><span class="sr-only"> — ${E(P.role || '')}${P.location ? ', ' + E(P.location) : ''}</span>`);
-  set('herosub', `<b>${E(S.subBold)}</b> ${E(S.subRest)} <span class="serif" style="color:#8A1A18">${E(S.subAccent)}</span>.`);
+  set('herosub', `<b>${E(S.subBold)}</b> ${E(S.subRest)} <span class="serif sub-accent">${E(S.subAccent)}</span>.`);
   const cards = (S.cards || []).filter(c => c.image).slice(0, 6), half = Math.ceil(cards.length / 2);
   const OFF = [['min(13.5vw,190px)', 5, 0], ['min(27vw,380px)', 11, 14], ['min(40vw,560px)', 16, 40]];
   const left = cards.slice(0, half).reverse(), right = cards.slice(half);
@@ -131,13 +131,21 @@ function parts(C) {
   // each cell holds one logo; with a website it becomes a link that covers the whole cell
   const site = u => { u = String(u || '').trim(); return !u ? '' : U(/^https?:\/\//i.test(u) ? u : /^[\w-]+(\.[\w-]+)+/.test(u) ? 'https://' + u : ''); };
   set('logos', (CL.logos || []).map(l => {
-    const inner = `${l.logo ? `<img src="${E(M(l.logo, 480))}" alt="${E(l.name)}">` : `<b class="wm">${E(l.name)}</b>`}<small>${E(l.logo ? l.name : l.subtitle)}</small>`;
+    const inner = `<span class="lg-box">${l.logo ? `<img src="${E(M(l.logo, 480))}" alt="${E(l.name)} logo" draggable="false">` : `<b class="wm">${E(l.name)}</b>`}</span><small>${E(l.logo ? l.name : l.subtitle)}</small>`;
     const href = site(l.url);
-    return `<div>${href ? `<a class="lg" href="${E(href)}" target="_blank" rel="noopener" aria-label="${E(l.name)} website (opens in a new tab)">${inner}<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>` : `<span class="lg">${inner}</span>`}</div>`;
+    return `<li${l.bg === 'dark' ? ' class="dk"' : ''}>${href ? `<a class="lg" href="${E(href)}" target="_blank" rel="noopener" aria-label="${E(l.name)} website (opens in a new tab)">${inner}<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>` : `<span class="lg">${inner}</span>`}</li>`;
   }).join(''));
-  const q = (CL.quotes || []).filter(x => x.quote);
-  set('quotes', q.map(x => `<figure class="quote glass"><p>${E(x.quote)}</p><figcaption class="who">${x.photo ? `<img src="${E(M(x.photo, 200))}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover">` : '<i></i>'}<div>${E(x.name)}<small>${E(x.role)}</small></div></figcaption></figure>`).join(''));
-  attr('quotes', 'hidden', !q.length);
+
+  // reviews: the client's own words when there are some, otherwise a short note on the work
+  const RV = C.reviews || {}, rv = (RV.items || []).filter(x => x.visible !== false && (x.quote || x.work)), said = rv.some(x => x.quote);
+  set('rvhead', head(said ? RV : { label: '(Client work)', title: 'What I made', accent: 'for them', lede: RV.lede }, 'rv-title'));
+  const stars = n => { n = Math.round(+n); return n >= 1 && n <= 5 ? `<span class="rv-stars" role="img" aria-label="${n} out of 5 stars">${'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>'.repeat(n)}</span>` : ''; };
+  set('reviewrow', [...rv.filter(x => x.quote), ...rv.filter(x => !x.quote)].map(x => {
+    const plate = `<div class="rv-logo${x.bg === 'dark' ? ' dk' : ''}">${x.logo ? `<img src="${E(M(x.logo, 480))}" alt="${E(x.name)} logo" draggable="false">` : `<b class="wm">${E(x.name || x.person)}</b>`}</div>`;
+    if (!x.quote) return `<li class="rv">${plate}<h3>${E(x.name)}</h3><p class="rv-work"><small>What I did</small>${E(x.work)}</p></li>`;
+    return `<li class="rv">${plate}<figure>${stars(x.rating)}<blockquote>${E(x.quote)}</blockquote><figcaption>${x.photo ? `<img src="${E(M(x.photo, 200))}" alt="" draggable="false">` : ''}<div><b>${E(x.person || x.name)}</b><small>${E([x.role, x.person ? x.name : ''].filter(Boolean).join(', '))}</small></div></figcaption></figure></li>`;
+  }).join(''));
+  attr('reviews', 'hidden', !rv.length);
 
   // about
   const AB = C.about || {};

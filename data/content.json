@@ -21,7 +21,8 @@
     "first": "tanjid",
     "mid": "islam",
     "last": "",
-    "cta": "Start a project"
+    "cta": "Start a project",
+    "theme": "light"
   },
   "intro": {
     "enabled": false,
@@ -345,7 +346,7 @@
         "subtitle": ""
       },
       {
-        "logo": "",
+        "logo": "logos/infusions.png",
         "name": "Infusions Tech",
         "subtitle": "SaaS & e-commerce",
         "url": "https://www.infusionstech.com/"
@@ -355,8 +356,180 @@
         "name": "Sentory1",
         "subtitle": "Global"
       }
-    ],
-    "quotes": []
+    ]
+  },
+  "reviews": {
+    "label": "(Client reviews)",
+    "title": "What clients",
+    "accent": "say",
+    "lede": "",
+    "items": [
+      {
+        "name": "Dr. Arif Hip Knee Center",
+        "logo": "logos/arif.png",
+        "work": "Complete branding, posters and reels. Website design in progress.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "Heritage Architects & Interior",
+        "logo": "logos/heritage.png",
+        "work": "Complete branding and social media. Posters, reels and more.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "Dreamer Properties Ltd",
+        "logo": "logos/dpl.png",
+        "work": "Poster design for their projects. Video and reels editing.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "GreenBay Landmark Ltd.",
+        "logo": "logos/greenbay.png",
+        "work": "Reels editing and poster design. Plus print design.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "Nilkona",
+        "logo": "logos/nilkona.png",
+        "work": "Everything from branding to reels. A complete creative partnership.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "YIFO",
+        "logo": "logos/yifo.png",
+        "work": "Short-form reels editing. Done remotely for their brand.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "Infusions Tech",
+        "logo": "logos/infusions.png",
+        "work": "Posters, reel design and editing. Plus cinematography.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "Sentory1",
+        "logo": "",
+        "work": "Brand identity design. Built to make the brand stand out.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "Nexiqoo",
+        "logo": "logos/nexiqoo.png",
+        "work": "Complete branding for the company. Posters and reels included.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "Media Buyer IT",
+        "logo": "logos/mediabuyer.png",
+        "work": "Complete branding. Posters and reels included.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "Nuvee",
+        "logo": "logos/nuvee.png",
+        "work": "Full brand identity design. Posters and reels included.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "Pindhaan",
+        "logo": "logos/pindhaan.png",
+        "work": "Full brand identity design. Built from the ground up.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "Mukul Engineering Workshop",
+        "logo": "logos/mukul.png",
+        "work": "Logo design for the workshop. Plus a promotional reel.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "Nains Corporation",
+        "logo": "logos/nains.png",
+        "work": "Brand identity design. A clear, consistent look.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      },
+      {
+        "name": "Uthan Adda",
+        "logo": "logos/uthan.png",
+        "work": "Brand identity design. A look with its own character.",
+        "quote": "",
+        "person": "",
+        "role": "",
+        "photo": "",
+        "rating": "",
+        "visible": true
+      }
+    ]
   },
   "about": {
     "label": "(About)",
@@ -463,6 +636,10 @@
     {
       "network": "instagram",
       "url": "https://www.instagram.com/tanjid.islam.0704"
+    },
+    {
+      "network": "threads",
+      "url": ""
     },
     {
       "network": "whatsapp",

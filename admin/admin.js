@@ -67,6 +67,26 @@ async function fitOnline(file) {
   }
   throw new Error('This file is ' + (file.size / 1048576).toFixed(1) + ' MB. The limit here is 4 MB. Put it in Google Drive and paste the link instead.');
 }
+// logos: cut off the empty (white or transparent) space around them, so they fill their plate on the website
+async function trimLogo(file) {
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'), w = c.width = Math.round(bmp.width * k), h = c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h); const p = g.getImageData(0, 0, w, h).data;
+    const corners = [0, w - 1, (h - 1) * w, h * w - 1].map(i => i * 4), empty = i => p[i + 3] < 20 || (p[i] > 243 && p[i + 1] > 243 && p[i + 2] > 243);
+    if (!corners.every(empty)) return file; // a logo with its own coloured background stays whole
+    let x0 = w, y0 = h, x1 = -1, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!empty((y * w + x) * 4)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 - x0 < 8 || y1 - y0 < 8) return file; // nothing left: a white logo, keep it as it is
+    const o = document.createElement('canvas'), z = Math.min(1, 900 / Math.max(x1 - x0 + 1, y1 - y0 + 1)); o.width = Math.round((x1 - x0 + 1) * z); o.height = Math.round((y1 - y0 + 1) * z);
+    const og = o.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, o.width, o.height);
+    const b = await new Promise(ok => o.toBlob(ok, 'image/png')); return b ? new File([b], file.name.replace(/\.\w+$/, '') + '.png', { type: 'image/png' }) : file;
+  } catch { return file; }
+}
+async function isPale(file) { // a white logo needs a dark plate behind it
+  try { const bmp = await createImageBitmap(file), c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.drawImage(bmp, 0, 0, 64, 64); const p = g.getImageData(0, 0, 64, 64).data; let n = 0, clear = 0, sum = 0;
+    for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 120) { n++; sum += p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11; } else clear++;
+    return clear > 200 && n > 0 && sum / n > 200; } catch { return false; }
+}
 async function upload(file, onProgress) {
   file = await fitOnline(file);
   return new Promise((ok, bad) => {
@@ -105,7 +125,7 @@ const set = (o, p, v) => { const ks = p.split('.'), last = ks.pop(); const t = k
 
 /* ---------- field builders ---------- */
 const ICONS = ['pen', 'film', 'motion', 'spark', 'cam', 'globe', 'mail', 'chat', 'play', 'arrow'];
-const NETWORKS = [['linkedin', 'LinkedIn'], ['behance', 'Behance'], ['youtube', 'YouTube'], ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram'], ['x', 'X (Twitter)'], ['tiktok', 'TikTok'], ['website', 'Website'], ['email', 'Email']];
+const NETWORKS = [['linkedin', 'LinkedIn'], ['behance', 'Behance'], ['youtube', 'YouTube'], ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['threads', 'Threads'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram'], ['x', 'X (Twitter)'], ['tiktok', 'TikTok'], ['website', 'Website'], ['email', 'Email']];
 
 function field(obj, f) {
   const wrap = el('div', { class: 'f' + (f.full || ['textarea', 'media', 'tags', 'list'].includes(f.type) ? ' full' : '') });
@@ -135,7 +155,7 @@ function mediaInput(obj, f) {
   const file = el('input', { type: 'file', accept, hidden: true });
   const show = () => { const v = get(obj, f.key) || ''; path.value = v; thumb.replaceChildren(v ? (isVideo(v) ? el('video', { src: pic(v), muted: true, preload: 'metadata' }) : el('img', { src: pic(v), alt: '' })) : 'No file'); };
   const apply = (src, poster) => { set(obj, f.key, src); if (f.posterKey && poster) set(obj, f.posterKey, poster); if (f.typeKey) set(obj, f.typeKey, isVideo(src) ? 'video' : 'image'); markDirty(); show(); f.onChange && f.onChange(src); };
-  const doUpload = async fl => { if (!fl) return; prog.style.display = 'block'; bar.style.width = '0'; try { const r = await uploadWithPoster(fl, p => bar.style.width = (p * 100) + '%'); apply(r.src, r.poster); toast('Uploaded ' + fl.name); } catch (e) { toast(e.message, true); } prog.style.display = 'none'; };
+  const doUpload = async fl => { if (!fl) return; prog.style.display = 'block'; bar.style.width = '0'; try { if (f.trim) { fl = await trimLogo(fl); set(obj, 'bg', await isPale(fl) ? 'dark' : ''); } const r = await uploadWithPoster(fl, p => bar.style.width = (p * 100) + '%'); apply(r.src, r.poster); toast('Uploaded ' + fl.name); } catch (e) { toast(e.message, true); } prog.style.display = 'none'; };
   file.onchange = () => doUpload(file.files[0]);
   const note = el('span', { class: 'help', role: 'status' });
   let run = 0;
@@ -279,7 +299,7 @@ function checkSite() {
 }
 function drawChecks(ul, list) { ul.replaceChildren(...(list.length ? list.map(([l, m]) => el('li', { class: l }, m)) : [el('li', { class: 'good' }, 'Everything looks good')])); return ul; }
 const newItem = () => ({ type: 'image', src: '', poster: '', title: '', subtitle: '', tag: '', shape: 'auto', size: 'normal', published: true, details: '', slug: '', keyword: '', seoTitle: '', seoDescription: '', alt: '', ogImage: '', noindex: false });
-const RESERVED = ['home', 'me', 'portfolio', 'services', 'clients', 'about', 'contact', 'intro', 'drawer', 'crafts', 'jump'];
+const RESERVED = ['home', 'me', 'portfolio', 'services', 'clients', 'reviews', 'about', 'contact', 'intro', 'drawer', 'crafts', 'jump'];
 const slug = s => (String(s || '').toLowerCase().normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '') || 'section');
 function uniqueId(base, secs, self) { let id = slug(base); if (RESERVED.includes(id)) id = 'work-' + id; let n = 1, out = id; while (secs.some(s => s !== self && s.id === out)) out = id + '-' + (++n); return out; }
 
@@ -307,6 +327,7 @@ function bulkAdd(arr, draw) {
 /* ---------- panes ---------- */
 const PANES = {
   site: { title: 'Site & profile', render: () => [
+    box('Light and dark mode', 'Visitors can switch with the moon button in the menu. This is how the website opens the first time.', fields(C.brand, [{ key: 'theme', label: 'The website starts in', type: 'select', default: 'light', options: [['light', 'Light mode'], ['dark', 'Dark mode'], ['auto', 'Whatever the visitor\u2019s device uses']] }])),
     box('Brand name in the menu', 'Shown top-left as "tanjid islam". The second word is styled in red serif.', fields(C.brand, [{ key: 'first', label: 'First word' }, { key: 'mid', label: 'Second word (red serif)' }, { key: 'last', label: 'Third word (optional)' }, { key: 'cta', label: 'Menu button text' }])),
     box('Opening animation', null, fields(C.intro, [{ key: 'enabled', label: 'Show the intro animation', type: 'bool', defaultTrue: true }, { key: 'text', label: 'Welcome text', full: true }])),
     box('Profile', 'Used in the showreel bar, the photo card and About.', fields(C.profile, [{ key: 'name', label: 'Name' }, { key: 'role', label: 'Role' }, { key: 'location', label: 'Location' }, { key: 'status', label: 'Availability', placeholder: 'Available for projects' },
@@ -393,10 +414,19 @@ const PANES = {
   ] },
   clients: { title: 'Clients', render: () => [
     box('Heading', null, fields(C.clients, [{ key: 'label', label: 'Small label' }, { key: 'title', label: 'Title' }, { key: 'accent', label: 'Red serif words' }, { key: 'lede', label: 'Intro text', type: 'textarea', rows: 3 }])),
-    box('Client logos', 'Upload a transparent PNG or SVG. Without a logo the name is shown as text.', listEditor(C.clients.logos, { title: l => l.name, thumb: l => l.logo, addLabel: 'Add client', make: () => ({ logo: '', name: '', subtitle: '', url: '' }),
-      render: (l, redraw) => fields(l, [{ key: 'logo', label: 'Logo', type: 'media', accept: 'image', onChange: redraw }, { key: 'name', label: 'Client name' }, { key: 'subtitle', label: 'Small text under a text-only name' }, { key: 'url', label: 'Website link (optional)', placeholder: 'https://…', help: 'Clicking the logo opens this website in a new tab.' }]) })),
-    box('Testimonials', 'Hidden on the site while the list is empty.', listEditor(C.clients.quotes, { title: q => q.name, subtitle: q => q.role, thumb: q => q.photo, addLabel: 'Add testimonial', make: () => ({ quote: '', name: '', role: '', photo: '' }),
-      render: (q, redraw) => fields(q, [{ key: 'quote', label: 'Quote', type: 'textarea' }, { key: 'name', label: 'Name' }, { key: 'role', label: 'Role & company' }, { key: 'photo', label: 'Photo (optional)', type: 'media', accept: 'image', onChange: redraw }]) })),
+    box('Client logos', 'They slide from right to left on the website, in this order. Every logo sits on a white background and is sized to fit by itself.', listEditor(C.clients.logos, { title: l => l.name, thumb: l => l.logo, addLabel: 'Add client', make: () => ({ logo: '', name: '', subtitle: '', url: '' }),
+      render: (l, redraw) => fields(l, [{ key: 'logo', label: 'Logo', type: 'media', accept: 'image', trim: true, onChange: redraw, help: 'PNG, JPG or SVG. Empty space around an uploaded logo is cut off for you. No logo: the name is shown instead.' }, { key: 'bg', label: 'Background behind the logo', type: 'select', options: [['', 'White'], ['dark', 'Dark (for white logos)']] }, { key: 'name', label: 'Client name' }, { key: 'subtitle', label: 'Small text under a text-only name' }, { key: 'url', label: 'Website link (optional)', placeholder: 'https://…', help: 'Clicking the logo opens this website in a new tab.' }]) })),
+  ] },
+  reviews: { title: 'Reviews', render: () => [
+    box('Client reviews', 'These cards slide from right to left. A card with a review shows the client\u2019s own words. A card without one shows your note about the work. Cards with a review come first.', listEditor(C.reviews.items, { title: q => q.name || q.person || '(no name)', subtitle: q => (q.visible === false ? 'Hidden · ' : '') + (q.quote ? 'Review' : q.work ? 'Work note, no review yet' : 'Empty, not shown'), thumb: q => q.logo || q.photo, addLabel: 'Add review', make: () => ({ name: '', logo: '', work: '', quote: '', person: '', role: '', photo: '', rating: '', bg: '', visible: true }),
+      render: (q, redraw) => el('div', {}, C.clients.logos.length ? el('div', { class: 'f', style: 'margin-bottom:14px' }, el('label', { for: 'pickclient' }, 'Fill in from a client'), el('select', { id: 'pickclient', onchange: e => { const c = C.clients.logos[+e.target.value]; if (!c) return; q.name = c.name; q.logo = c.logo; q.bg = c.bg || ''; markDirty(); redraw(); } }, el('option', { value: '' }, 'Choose a client…'), ...C.clients.logos.map((c, i) => el('option', { value: i }, c.name)))) : null,
+        fields(q, [{ key: 'name', label: 'Client or company' }, { key: 'rating', label: 'Stars (optional)', type: 'select', options: [['', 'No stars'], ['5', '5 stars'], ['4', '4 stars'], ['3', '3 stars'], ['2', '2 stars'], ['1', '1 star']] },
+        { key: 'quote', label: 'Review, in the client\u2019s own words', type: 'textarea', rows: 4, full: true, placeholder: 'Paste what the client wrote to you.' },
+        { key: 'person', label: 'Who said it' }, { key: 'role', label: 'Their job title' },
+        { key: 'work', label: 'What you did for them (shown while there is no review)', type: 'textarea', rows: 2, full: true },
+        { key: 'logo', label: 'Logo', type: 'media', accept: 'image', trim: true, onChange: redraw }, { key: 'bg', label: 'Background behind the logo', type: 'select', options: [['', 'White'], ['dark', 'Dark (for white logos)']] }, { key: 'photo', label: 'Photo of the person (optional)', type: 'media', accept: 'image', onChange: redraw },
+        { key: 'visible', label: 'Show on the website', type: 'bool', defaultTrue: true, full: true }])) })),
+    box('Heading', 'Used as soon as there is at least one review. Until then the heading says "What I made for them".', fields(C.reviews, [{ key: 'label', label: 'Small label' }, { key: 'title', label: 'Title' }, { key: 'accent', label: 'Red serif words' }, { key: 'lede', label: 'Intro text', type: 'textarea', rows: 2 }])),
   ] },
   about: { title: 'About', render: () => [
     box('About text', 'Leave an empty line between paragraphs.', fields(C.about, [{ key: 'label', label: 'Small label' }, { key: 'title', label: 'Title' }, { key: 'accent', label: 'Red serif words' }, { key: 'bio', label: 'Bio', type: 'textarea', rows: 9 }, { key: 'tools', label: 'Tools', type: 'tags' }])),
@@ -463,7 +493,7 @@ $('#libUpload').onchange = async e => { for (const f of e.target.files) { try { 
 function renderTabs() { $('#tabs').replaceChildren(...Object.entries(PANES).map(([k, p]) => el('button', { class: 'tab', 'aria-current': k === current, onclick: () => { current = k; renderTabs(); renderPane(); $('#side').classList.remove('open'); scrollTo(0, 0); } }, p.title))); }
 function renderPane() { const p = PANES[current]; $('#paneTitle').textContent = p.title; $('#pane').replaceChildren(...p.render()); }
 function ensureShape() {
-  const d = { seo: {}, brand: {}, intro: {}, hero: {}, profile: {}, spotlight: { cards: [], tags: [] }, portfolio: { sections: [] }, services: { items: [], steps: [] }, clients: { logos: [], quotes: [] }, about: { timeline: [], tools: [] }, contact: { channels: [], needs: [], budgets: [] }, assistant: { enabled: true, label: 'Message Tanjid', greeting: 'Hi there! Planning a project? I can help you scope it in about two minutes.', opener: 'Hi there 👋 What are you dreaming up?', avatar: 'mascot-face.webp', head: 'mascot-face.webp', mascot: 'mascot.webp', services: ['Video editing', 'Reels & Shorts', 'Motion graphics', 'Posters & social design', 'Brand identity', 'AI video', 'Something else'], timelines: ['As soon as possible', 'Within 1–2 weeks', 'This month', "I'm flexible"] }, socials: [], footer: { links: [] } };
+  const d = { seo: {}, brand: {}, intro: {}, hero: {}, profile: {}, spotlight: { cards: [], tags: [] }, portfolio: { sections: [] }, services: { items: [], steps: [] }, clients: { logos: [] }, reviews: { label: '(Client reviews)', title: 'What clients', accent: 'say', lede: '', items: [] }, about: { timeline: [], tools: [] }, contact: { channels: [], needs: [], budgets: [] }, assistant: { enabled: true, label: 'Message Tanjid', greeting: 'Hi there! Planning a project? I can help you scope it in about two minutes.', opener: 'Hi there 👋 What are you dreaming up?', avatar: 'mascot-face.webp', head: 'mascot-face.webp', mascot: 'mascot.webp', services: ['Video editing', 'Reels & Shorts', 'Motion graphics', 'Posters & social design', 'Brand identity', 'AI video', 'Something else'], timelines: ['As soon as possible', 'Within 1–2 weeks', 'This month', "I'm flexible"] }, socials: [], footer: { links: [] } };
   for (const [k, v] of Object.entries(d)) { if (C[k] == null) C[k] = clone(v); else if (!Array.isArray(v)) for (const [k2, v2] of Object.entries(v)) if (C[k][k2] == null) C[k][k2] = clone(v2); }
   C.portfolio.sections.forEach(s => { s.items ||= []; s.tools ||= []; if (!s.id) s.id = uniqueId(s.title, C.portfolio.sections, s); });
 }

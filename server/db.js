@@ -65,6 +65,7 @@ function ready() {
       try {
         await sequelize.sync();
         if (!(await Setting.findByPk('_rev'))) await require('./store.js').importSeed();
+        else await require('./store.js').upgrade();
       } finally { await sequelize.query("SELECT RELEASE_LOCK(CONCAT('ti_setup_', DATABASE()))", { transaction }); }
     });
   })().catch(e => { started = null; throw e; });

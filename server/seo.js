@@ -6,6 +6,7 @@ const core = require('../client/public/render-core.js');
 const TPL = path.join(__dirname, '..', 'client', 'templates');
 const escA = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const escT = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const theme = C => ['light', 'dark', 'auto'].includes((C.brand || {}).theme) ? C.brand.theme : 'light';
 const siteName = C => (C.seo || {}).siteName || (C.profile || {}).name || 'Tanjid Islam';
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…'; };
 const projectUrl = (base, it) => `${base}/project/${encodeURIComponent(it.slug)}`;
@@ -84,6 +85,7 @@ async function renderHome(C, req) {
     }
     return h.slice(0, m.index) + open + h.slice(m.index + m[0].length);
   });
+  html = html.replace('data-theme="light"', `data-theme="${theme(C)}"`);
   if ((C.intro || {}).enabled === false) html = html.replace('<body class="locked">', '<body>');
   html = html.split('<div data-socials></div>').join(`<div data-socials>${p.h.__socials || ''}</div>`);
   html = html.replace(/(<a [^>]*id="cta2"[^>]*>[\s\S]*?<span>)(<\/span>)/, `$1${escT(p.h.__cta2)}$2`);
@@ -123,7 +125,7 @@ async function renderProject(C, slug, req) {
     const c = o.type === 'video' ? o.poster || (core.driveId(o.src) ? o.src : '') : o.src, n = projectSeo(C, o, os);
     return `<a href="/project/${encodeURIComponent(o.slug)}">${c ? `<img src="${E(local(c))}" alt="${E(n.alt)}" loading="lazy">` : ''}<b>${E(o.title || os.title)}</b><small>${E(o.subtitle || os.title)}</small></a>`; }).join('');
   const wa = String((C.contact || {}).whatsapp || '').replace(/\D/g, '');
-  const fill = { head, brand: `${E(B.first)}<i>${E(B.mid)}</i>${E(B.last)}`, brandlabel: E(siteName(C)), section: E(s.title), sectionurl: '/#' + encodeURIComponent(s.id), title: E(it.title || name), subtitle: E(it.subtitle), media,
+  const fill = { head, theme: theme(C), brand: `${E(B.first)}<i>${E(B.mid)}</i>${E(B.last)}`, brandlabel: E(siteName(C)), section: E(s.title), sectionurl: '/#' + encodeURIComponent(s.id), title: E(it.title || name), subtitle: E(it.subtitle), media,
     tag: it.tag ? `<span class="tag">${E(it.tag)}</span>` : '', details: String(it.details || '').split(/\n\s*\n/).filter(x => x.trim()).map(x => `<p>${E(x.trim()).replace(/\n/g, '<br>')}</p>`).join(''),
     cta: wa ? `https://wa.me/${wa}?text=${encodeURIComponent(`Hi! I saw "${name}" on your website and I'd like to talk about a project.`)}` : '/#contact', ctalabel: E(B.cta || 'Start a project'),
     more: more ? `<section class="more"><h2>More work</h2><div>${more}</div></section>` : '', copyright: E((C.footer || {}).copyright) };
